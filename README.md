@@ -55,14 +55,14 @@ The demo, wired exactly as in [examples/building_demo.gh](examples/building_demo
 
 ![The Grasshopper definition: design sliders feed Termite Frame, whose Building output feeds Termite Building, with the test sliders and toggles and the Verdict panel](media/readme/gh_building_definition.png)
 
-### The three components
+### The two components
 
-All three are in the **Termite** tab.
+Both are in the **Termite** tab.
 
-| ![Termite Frame component](media/readme/gh_frame_component.png) | ![Termite Building component](media/readme/gh_building_component.png) | ![Termite slab component](media/readme/gh_slab_component.png) |
-|:---:|:---:|:---:|
-| **Termite Frame** | **Termite Building** | **Termite Slab** |
-| A parametric concrete building: bays, spans, storeys, column and slab sizes, core walls. No Rhino modelling needed. | **Any building made of solids.** Recognises columns, walls, slabs, beams and blocks, follows the load to the ground, removes elements, simulates the collapse. | One rectangular slab on columns, with a detailed slab heatmap, deflection and every check spelled out. |
+| ![Termite Frame component](media/readme/gh_frame_component.png) | ![Termite Building component](media/readme/gh_building_component.png) |
+|:---:|:---:|
+| **Termite Frame** | **Termite Building** |
+| A parametric concrete building: bays, spans, storeys, column and slab sizes, core walls. No Rhino modelling needed. | **Any building made of solids.** Recognises columns, walls, slabs, beams and blocks, follows the load to the ground, removes elements, simulates the collapse. |
 
 <details>
 <summary><b>Termite Building: inputs and outputs</b></summary>
@@ -137,36 +137,6 @@ Four ways to bring the same building down. Each one was analysed by the plugin a
 | **Slabs too thin (18 cm)**, nothing removed | **Columns too slender (22 cm)**, nothing removed |
 | ![18 cm slabs punch through at the columns under their own weight](media/readme/gallery_thin_slabs.gif) | ![22 cm columns are crushed](media/readme/gallery_slender_columns.gif) |
 | The roof slab punches through at a column (159 %) · 36 of 52 fail, in 2 rounds | Column #4 is crushed (301 %) · 41 of 52 fail, in 8 rounds |
-
----
-
-## One slab: the Termite Slab component
-
-The original component: one slab on columns, with every check spelled out. Thin the slab and it goes red, then purple. Switch Collapse on and it breaks into pieces.
-
-![The slab component: thickness reduced from 30 to 14 cm, the slab turns red and purple, then collapses when Scrub is dragged](media/readme/rhino_slab.gif)
-
-![The slab demo definition in Grasshopper](media/readme/gh_slab_definition.png)
-
-<details>
-<summary><b>Termite Slab: inputs and outputs</b></summary>
-
-| Input | Default | Meaning |
-|---|---|---|
-| **Outline** | (required) | Horizontal rectangle at the **underside** of the slab (= top of the columns) |
-| **Thickness** | 0.30 | Slab thickness, **metres** |
-| **Columns** | (empty) | Column centre points. If empty, *Count* columns are placed evenly |
-| **Count** | 4 | 4 = 2×2, 6 = 3×2, 8 = 4×2, 9 = 3×3, flush with the slab edges |
-| **Size** | 0.30 | Square column width, metres |
-| **Height** | 3.0 | Column height, metres |
-| **Load** | 3.0 | Imposed load, kN/m²: 2 home, 3 office, 5 assembly, 7.5 storage. Self-weight is added automatically |
-| **Concrete** | C30/37 | Concrete class |
-| **Rebar** | 0.5 | Slab reinforcement, % of the section |
-| **Collapse** | False | True: simulate and show the failure (starts Blender on first use, about 5 s) |
-| **Scrub** | 1.0 | 0 → 1 plays the 4-second collapse without re-simulating |
-
-Outputs: **Slab** and **Columns** (coloured meshes), **Pieces** (the broken structure at the Scrub time), **Slab %**, **Columns %**, **Deflection** (cm) and **Verdict**. Geometry inputs follow the Rhino document units; dimensions are always in metres.
-</details>
 
 ---
 
@@ -247,7 +217,6 @@ Full list and assumptions: [docs/structural-method.md](docs/structural-method.md
 
 - **Pre-design tool, not engineering software.** Simplified analysis (grillage, linear-elastic, uncracked stiffness with a creep factor). A structural engineer must check the design.
 - **Building component: boxes.** Every element is analysed as its upright bounding box (solid volume and weight are exact). Elements must touch (within 3 cm) to carry each other. Gravity only: no wind or earthquake, no foundations. There are no robustness ties (EC1-1-7), so removing a column often brings down more than a properly tied building would. That makes a strong demo, and it is on the safe side.
-- **Slab component: one typology.** A flat rectangular slab on vertical square columns, uniform load, no openings, beams, walls or cores.
 - **Simplified checks.** Slab bending, punching shear without shear reinforcement, column compression with bending, column buckling and deflection (L/250). Not checked: one-way shear, cracking, fire, dynamic effects, horizontal loads, foundations.
 - **The collapse is a visualisation, not a prediction.** It shows *where* the structure is overloaded and roughly how it would fail. The order and timing of breaks are illustrative.
 - **Rhino 8 on Windows,** with Blender 4.2 or newer for the collapse.
@@ -258,7 +227,7 @@ Full list and assumptions: [docs/structural-method.md](docs/structural-method.md
 1. Copy the `Termite` folder (`Termite.gha` plus the `blender` folder) into `%APPDATA%\Grasshopper\Libraries\`, or run `scripts\build.ps1 -Install`.
 2. For the collapse, install [Blender](https://www.blender.org/download/) 4.2 or newer. Blender is the physics engine: gravity, falling and collisions. Without it, the heatmap and the Verdict still work, but nothing falls. Termite finds it in `C:\Program Files\Blender Foundation\`. For another location, set the environment variable `TERMITE_BLENDER` to the full path of `blender.exe`.
 3. Restart Rhino and open Grasshopper. The components are in the **Termite** tab.
-4. Open [examples/building_demo.gh](examples/building_demo.gh) (the building) or [examples/termite_demo.gh](examples/termite_demo.gh) (one slab). To rebuild them, run [examples/build_building_demo.py](examples/build_building_demo.py) or [examples/build_demo_gh.py](examples/build_demo_gh.py) in Rhino with `_-RunPythonScript`.
+4. Open [examples/building_demo.gh](examples/building_demo.gh). To rebuild it, run [examples/build_building_demo.py](examples/build_building_demo.py) in Rhino with `_-RunPythonScript`.
 
 ## Build and test
 
@@ -291,10 +260,10 @@ blender -b --factory-startup --python scripts\video\render_video.py -- --data me
 ## Repository
 
 ```
-src/grasshopper/Components/   the three components (inputs, outputs, meshes, viewport labels)
+src/grasshopper/Components/   the two components (inputs, outputs, meshes, viewport labels)
 src/grasshopper/Building/     frame generator, recognition, contacts, load path, progressive analysis, collapse plan
 src/grasshopper/Structure/    grillage solver, Eurocode 2 checks, materials
-src/grasshopper/Collapse/     slab collapse plan, background simulation cache, Open in Blender
+src/grasshopper/Collapse/     break timing, background simulation cache, Open in Blender
 src/grasshopper/Engine/       starts the hidden Blender and the Live Blender window, and talks to them
 src/blender/                  what Blender runs: the engine, collapse physics, the live viewer
 tests/                        automated tests and heatmap drawings

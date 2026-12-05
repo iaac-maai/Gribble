@@ -39,14 +39,7 @@ def collapse(msg):
 
 ## Two components, one engine
 
-| | Termite Slab | Termite Building |
-|---|---|---|
-| Input | rectangle + column points | any solids |
-| Analysis | `GrillageSolver` | `BuildingAnalysis`: recognition, contacts, top-down load path, a grillage per plate, rounds |
-| Collapse plan | `CollapsePlan` | `BuildingCollapse`: chunks per element, joints with static strength |
-| Background simulation | `SimulationCache` (shared) | `SimulationCache` (shared) |
-
-Both send the same `collapse` request to the same Blender engine. `SimulationCache` runs it on a background thread, keeps only the newest pending request, and asks Grasshopper to recompute when it is done.
+**Termite Frame** makes the building as solids; **Termite Building** analyses it (`BuildingAnalysis`: recognition, contacts, top-down load path, a `GrillageSolver` grillage per plate, rounds) and plans the collapse (`BuildingCollapse`: chunks per element, joints with static strength). It sends a `collapse` request to the Blender engine. `SimulationCache` runs it on a background thread, keeps only the newest pending request, and asks Grasshopper to recompute when it is done.
 
 ## Data exchange
 
@@ -57,7 +50,6 @@ Both send the same `collapse` request to the same Blender engine. `SimulationCac
 
 ```
 src/grasshopper/Info.cs                          plugin identity, Termite tab
-src/grasshopper/Components/SlabComponent.cs the slab component: inputs, outputs, meshes
 src/grasshopper/Components/BuildingComponent.cs  the building component: solids in, oriented boxes, heatmap, labels
 src/grasshopper/Components/FrameComponent.cs     the frame component: parametric building as solids
 src/grasshopper/Building/FrameGenerator.cs       frame boxes from bays, spans, storeys, sizes

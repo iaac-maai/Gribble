@@ -2,7 +2,7 @@
 # waits until it is done and closes that Rhino again. compose.py then makes the GIFs.
 #   powershell -ExecutionPolicy Bypass -File scripts\capture\capture_all.ps1   (after scripts\build.ps1 -Install)
 # Rhino and Blender windows open on screen for a few minutes: leave them alone until it finishes.
-#   -Parts collapse,live  captures only those parts (design, remove, collapse, live, open, slab)
+#   -Parts collapse,live  captures only those parts (design, remove, collapse, live, open)
 param([string]$Raw = "", [int]$TimeoutMin = 25, [string]$Parts = "")
 $ErrorActionPreference = "Stop"
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent

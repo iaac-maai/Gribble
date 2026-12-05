@@ -24,7 +24,7 @@ Stops the engine. `{"type": "quit"}` → `{"ok": true}`
 
 ## `collapse`
 
-Grasshopper sends the structure already cut into boxes, in metres. The slab component uses slab-local coordinates (z = 0 at the slab underside). The building component uses world coordinates.
+Grasshopper sends the structure already cut into boxes, in metres. Coordinates are world coordinates.
 
 ```json
 {"type": "collapse",

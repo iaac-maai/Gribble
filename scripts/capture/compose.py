@@ -177,24 +177,6 @@ def live(raw, out):
     save_gif(frames, durations, os.path.join(out, "live_sync.gif"), 1200)
 
 
-def slab(raw, out):
-    s = Seq(raw, "slab")
-    names = [n for n in s.meta["layout"] if n != "Verdict"]
-    box = bounds(s.meta, names)
-    frames, durations = [], []
-    for i in range(s.n):
-        note = s.note(i)
-        hl = [note] if note in s.meta["layout"] else []
-        if note == "Scrub":
-            hl = ["Collapse", "Scrub"]
-        canvas = labelled(s.canvas(i, box, hl), "Grasshopper: Termite (one slab)")
-        view = labelled(fit(s.viewport(i), height=canvas.height - 34), "Rhino: slab heatmap, then the collapse")
-        frames.append(side(canvas, view))
-        durations.append(110 if note == "Scrub" else 800)
-    durations[-1] = 1800
-    save_gif(frames, durations, os.path.join(out, "rhino_slab.gif"), 1200)
-
-
 def stills(raw, out):
     def copy(name, target, width=None, crop_aspect=None):
         p = os.path.join(raw, name)
@@ -211,12 +193,9 @@ def stills(raw, out):
         im.save(os.path.join(out, target), optimize=True)
         print("%-28s %dx%d" % (target, im.width, im.height))
     copy("building_canvas.png", "gh_building_definition.png", 2400)
-    copy("slab_canvas.png", "gh_slab_definition.png", 2000)
     copy("termite_frame.png", "gh_frame_component.png")
     copy("termite_building.png", "gh_building_component.png")
-    copy("termite_slab.png", "gh_slab_component.png")
     copy("building_heatmap.png", "rhino_heatmap.png", 1600, 16 / 9.0)
-    copy("slab_heatmap.png", "rhino_slab_heatmap.png", 1600, 16 / 9.0)
     copy("blender_live.png", "blender_live_window.png", 1600)
 
 
@@ -236,7 +215,7 @@ def main(raw, out, ui=None):
     if ui:
         blender_ui(ui, out)
     stills(raw, out)
-    for fn in (design, remove, collapse, live, slab):
+    for fn in (design, remove, collapse, live):
         try:
             fn(raw, out)
         except FileNotFoundError as e:

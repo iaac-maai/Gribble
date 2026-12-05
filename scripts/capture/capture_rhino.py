@@ -32,7 +32,7 @@ VP_W, VP_H = 1280, 720
 CANVAS_ZOOM = 1.0
 BG = sd.Color.FromArgb(210, 212, 214)
 PREVIEW_WAIT = float(os.environ.get("BP_PREVIEW_WAIT", "0.6"))
-PARTS = os.environ.get("BP_PARTS", "design,remove,collapse,live,open,slab").split(",")
+PARTS = os.environ.get("BP_PARTS", "design,remove,collapse,live,open").split(",")
 
 
 def log(*parts):
@@ -459,36 +459,6 @@ def building_open(view, region):
         json.dump(result, fh)
 
 
-@part("slab component")
-def slab(view):
-    runpy.run_path(os.path.join(ROOT, "examples", "build_demo_gh.py"), run_name="__main__")
-    settle(1)
-    comp = component("Termite Slab")
-    region = canvas_region()
-    save_canvas(os.path.join(RAW, "slab_canvas.png"), region, 2.0)
-    b = comp.Attributes.Bounds
-    save_canvas(os.path.join(RAW, "termite_slab.png"), sd.RectangleF(b.X - 40, b.Y - 25, b.Width + 80, b.Height + 50), 3.0)
-    import Rhino.Geometry as rg
-    bb = rg.BoundingBox.Empty
-    for i in (0, 1):
-        bb.Union(geometry_box(comp.Params.Output[i]))
-    aim(view, bb, azimuth=-125, elevation=30, distance=1.25, lift=0.3)
-    save_view(view, os.path.join(RAW, "slab_heatmap.png"))
-    s = Sequence("slab", region, view)
-    s.shot("start")
-    for v in (0.27, 0.24, 0.21, 0.18, 0.16, 0.14):
-        set_slider("Thickness (m)", v); s.shot("Thickness (m)")
-    for v in (4, 6, 9):
-        set_slider("Columns", v); s.shot("Columns")
-    set_slider("Columns", 6)
-    set_slider("Scrub", 0.0)
-    set_toggle("Collapse", True)
-    wait_for(comp, lambda m: not any("Simulating" in x for x in m), what="slab collapse")
-    for k in range(0, 41):
-        set_slider("Scrub", k / 40.0); s.shot("Scrub")
-    s.close()
-
-
 def main():
     log("capture start ->", RAW)
     view = setup_view()
@@ -512,8 +482,6 @@ def main():
                 live.Kill()
         except Exception:
             log(traceback.format_exc())
-    if "slab" in PARTS:
-        slab(view)
     log("capture done")
     with open(os.path.join(RAW, "done.txt"), "w") as fh:
         fh.write("done")

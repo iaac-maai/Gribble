@@ -6,7 +6,7 @@ Required by the brief: objectives and goals, system architecture, limits, video 
 2. **Problem.** Architects size slabs and columns by eye; structural feedback comes late
 3. **Objectives and goals**
 4. **Demo video** (media/video/): the building demo. It stands at 85 %; remove a ground-floor column; the slab breaks, floors above lose their support, and the building comes down
-5. **The components:** Termite Building (any solids → recognised elements → heatmap → collapse) and Termite Slab (one slab, in detail)
+5. **The components:** Termite Building (any solids → recognised elements → heatmap → collapse)
 6. **System architecture:** Grasshopper (analysis) ↔ hidden Blender (failure simulation)
 7. **Structural method:** recognition from proportions, top-down load path, a grillage per slab, column and wall checks, progressive rounds; validation (equilibrium exact, punching 129 % vs hand 130 %, rotation-invariant)
 8. **Related tools:** Karamba3D (full FEA) and others, and how Termite differs
