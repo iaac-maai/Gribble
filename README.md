@@ -197,5 +197,5 @@ scripts/                      build and install
 
 ## Team
 
-- _Name 1_
-- _Name 2_
+- Jerome Eid
+- Soumyajyotti Datta
