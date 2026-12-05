@@ -23,6 +23,7 @@ from mathutils import Vector
 from . import handler
 
 COLLECTION = "BP_Collapse"
+JOINTS = "BP_Joints"      # the rigid-body world's constraint collection
 FPS = 24
 SUBSTEPS = 10            # physics steps per frame (speed vs. accuracy, see tests/bench_collapse.ps1)
 JOINT_ITERATIONS = 30    # solver iterations per joint: stiffer glue, slower
@@ -82,9 +83,19 @@ def _box(col, name, x0, x1, y0, y1, z0, z1, rot=0.0):
     return obj
 
 
+def _add_bodies(scene, objs, kind):
+    """Rigid bodies for many objects in one operator call.
+
+    One call per object is O(n) each (Blender rebuilds the world's object list every
+    time): 850 pieces took about 2 minutes that way, in bulk well under a second.
+    """
+    with bpy.context.temp_override(scene=scene, view_layer=bpy.context.view_layer, object=objs[0],
+                                   active_object=objs[0], selected_objects=objs,
+                                   selected_editable_objects=objs):
+        bpy.ops.rigidbody.objects_add(type=kind)
+
+
 def _rigid_body(obj, kind, mass=1.0):
-    with bpy.context.temp_override(object=obj, active_object=obj, selected_objects=[obj]):
-        bpy.ops.rigidbody.object_add(type=kind)
     rb = obj.rigid_body
     rb.collision_shape = "BOX"          # pieces are boxes: exact and stable
     rb.friction = 0.7
@@ -97,18 +108,15 @@ def _rigid_body(obj, kind, mass=1.0):
     return rb
 
 
-def _joint(col, index, at, a, b, break_time, step, iterations, strength=0.0):
+def _joint(col, joints, index, at, a, b, break_time, step, iterations, strength=0.0):
     empty = bpy.data.objects.new("BP_Joint_%d" % index, None)
     empty.location = at
     col.objects.link(empty)
-    # Headless, constraint_add dereferences the view layer: without scene and
-    # view_layer in the context Blender crashes (access violation), so pass both.
-    scene, view_layer = bpy.context.scene, bpy.context.view_layer
-    view_layer.objects.active = empty
-    with bpy.context.temp_override(scene=scene, view_layer=view_layer, object=empty,
-                                   active_object=empty, selected_objects=[empty]):
-        bpy.ops.rigidbody.constraint_add(type="FIXED")
+    # Linking it into the world's constraint collection gives it constraint settings at
+    # once. (constraint_add, one operator call per joint, made big buildings take minutes.)
+    joints.objects.link(empty)
     c = empty.rigid_body_constraint
+    c.type = "FIXED"
     c.object1, c.object2 = a, b
     c.disable_collisions = True
     c.use_override_solver_iterations = True
@@ -166,16 +174,21 @@ def collapse(msg):
     world.solver_iterations = 30
     world.point_cache.frame_start, world.point_cache.frame_end = 1, end
 
+    _add_bodies(scene, pieces, "ACTIVE")
+    _add_bodies(scene, [ground], "PASSIVE")
     for obj, p in zip(pieces, msg["pieces"]):
         d = obj.dimensions
         _rigid_body(obj, "ACTIVE", float(p.get("mass", DENSITY * d.x * d.y * d.z)))
     _rigid_body(ground, "PASSIVE")
 
+    joints = bpy.data.collections.get(JOINTS) or bpy.data.collections.new(JOINTS)
+    world.constraints = joints
+
     step = 1.0 / (FPS * substeps)
     iterations = int(msg.get("joint_iterations", JOINT_ITERATIONS))
     for i, j in enumerate(msg.get("joints", [])):
         b = pieces[j["b"]] if j["b"] >= 0 else ground
-        _joint(col, i, j["at"], pieces[j["a"]], b, float(j.get("break", ON_IMPACT)), step, iterations,
+        _joint(col, joints, i, j["at"], pieces[j["a"]], b, float(j.get("break", ON_IMPACT)), step, iterations,
                float(j.get("strength", 0.0)))
 
     samples = max(2, min(int(msg.get("samples", 72)), end))
@@ -282,11 +295,12 @@ def _save_blend(scene, col, pieces, ground, msg, record, end, path):
     view_layer = bpy.context.view_layer
     for obj in [o for o in col.objects if o.type == "EMPTY"]:
         bpy.data.objects.remove(obj, do_unlink=True)
-    for obj in pieces + [ground]:
-        if obj.rigid_body is not None:
-            with bpy.context.temp_override(scene=scene, view_layer=view_layer, object=obj,
-                                           active_object=obj, selected_objects=[obj]):
-                bpy.ops.rigidbody.object_remove()
+    bodies = [o for o in pieces + [ground] if o.rigid_body is not None]
+    if bodies:
+        with bpy.context.temp_override(scene=scene, view_layer=view_layer, object=bodies[0],
+                                       active_object=bodies[0], selected_objects=bodies,
+                                       selected_editable_objects=bodies):
+            bpy.ops.rigidbody.objects_remove()
     if scene.rigidbody_world is not None:
         with bpy.context.temp_override(scene=scene, view_layer=view_layer):
             bpy.ops.rigidbody.world_remove()
