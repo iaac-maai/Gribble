@@ -1,0 +1,5 @@
+# Editor autocomplete only. Nothing here is needed at runtime:
+# the Blender add-on runs on Blender's bundled Python, and the
+# Grasshopper component runs inside Rhino 8.
+fake-bpy-module
+Rhino-stubs

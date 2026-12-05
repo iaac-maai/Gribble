@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+dist/
+tests/output/
+*.blend1
+*.3dmbak
+*.rhl
+*.gh~
+.vscode/
+# Large video files: upload the final video separately (link it in the README)
+media/video/*.mp4
+media/video/*.mov
