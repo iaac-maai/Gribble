@@ -82,41 +82,42 @@ def component(guid, name):
 
 def main():
     doc = GH_Document()
-    frame = place(doc, component(FRAME_ID, "Breakpoint Frame"), 330, 160)
-    building = place(doc, component(BUILDING_ID, "Breakpoint Building"), 720, 220)
+    frame = place(doc, component(FRAME_ID, "Breakpoint Frame"), 400, 170)
+    building = place(doc, component(BUILDING_ID, "Breakpoint Building"), 1060, 230)
+    frame.Hidden = True             # its grey Breps would hide the heatmap
 
     # The building: designed with sliders.
     design = {
         BAYS_X: slider(doc, "Bays X", 1, 8, 3, 60, 60, integer=True),
-        BAYS_Y: slider(doc, "Bays Y", 1, 6, 2, 60, 90, integer=True),
-        SPAN_X: slider(doc, "Span X (m)", 3.0, 12.0, 6.0, 60, 120, decimals=1),
-        SPAN_Y: slider(doc, "Span Y (m)", 3.0, 12.0, 6.0, 60, 150, decimals=1),
-        STOREYS: slider(doc, "Storeys", 1, 12, 4, 60, 180, integer=True),
-        STOREY_H: slider(doc, "Storey height (m)", 2.5, 5.0, 3.2, 60, 210, decimals=1),
-        COLUMN: slider(doc, "Column (m)", 0.15, 0.80, 0.45, 60, 240, decimals=2),
-        SLAB: slider(doc, "Slab (m)", 0.12, 0.50, 0.30, 60, 270, decimals=2),
-        CORE: toggle(doc, "Core walls", True, 120, 305),
+        BAYS_Y: slider(doc, "Bays Y", 1, 6, 2, 60, 105, integer=True),
+        SPAN_X: slider(doc, "Span X (m)", 3.0, 12.0, 6.0, 60, 150, decimals=1),
+        SPAN_Y: slider(doc, "Span Y (m)", 3.0, 12.0, 6.0, 60, 195, decimals=1),
+        STOREYS: slider(doc, "Storeys", 1, 12, 4, 60, 240, integer=True),
+        STOREY_H: slider(doc, "Storey height (m)", 2.5, 5.0, 3.2, 60, 285, decimals=1),
+        COLUMN: slider(doc, "Column (m)", 0.15, 0.80, 0.45, 60, 330, decimals=2),
+        SLAB: slider(doc, "Slab (m)", 0.12, 0.50, 0.30, 60, 375, decimals=2),
+        CORE: toggle(doc, "Core walls", True, 60, 420),
     }
     for index, source in design.items():
         frame.Params.Input[index].AddSource(source)
 
     # The test: what to remove, how much load, and the collapse.
     test = {
-        REMOVE: slider(doc, "Remove (-1 = none)", -1, 150, -1, 450, 330, integer=True),
-        LOAD: slider(doc, "Load (kN/m2)", 0.0, 15.0, 3.0, 450, 360, decimals=1),
-        REBAR: slider(doc, "Rebar (%)", 0.2, 1.5, 0.8, 450, 390, decimals=2),
-        COLLAPSE: toggle(doc, "Collapse", False, 510, 425),
-        SCRUB: slider(doc, "Scrub", 0.0, 1.0, 0.0, 450, 460, decimals=3),
-        PLAY: toggle(doc, "Play in Rhino", False, 510, 495),
-        BLENDER: toggle(doc, "Open in Blender", False, 510, 525),
-        LIVE: toggle(doc, "Live Blender", False, 510, 555),
+        REMOVE: slider(doc, "Remove (-1 = none)", -1, 150, -1, 700, 230, integer=True),
+        LOAD: slider(doc, "Load (kN/m2)", 0.0, 15.0, 3.0, 700, 275, decimals=1),
+        REBAR: slider(doc, "Rebar (%)", 0.2, 1.5, 0.8, 700, 320, decimals=2),
+        COLLAPSE: toggle(doc, "Collapse", False, 700, 365),
+        SCRUB: slider(doc, "Scrub", 0.0, 1.0, 0.0, 700, 410, decimals=3),
+        PLAY: toggle(doc, "Play in Rhino", False, 700, 455),
+        BLENDER: toggle(doc, "Open in Blender", False, 700, 500),
+        LIVE: toggle(doc, "Live Blender", False, 700, 545),
     }
     building.Params.Input[BUILDING].AddSource(frame.Params.Output[FRAME_BUILDING])
     for index, source in test.items():
         building.Params.Input[index].AddSource(source)
 
-    panel(doc, "Frame info", 330, 300, 260, 70, frame.Params.Output[FRAME_INFO])
-    panel(doc, "Verdict", 940, 220, 480, 240, building.Params.Output[OUT_VERDICT])
+    panel(doc, "Frame info", 360, 470, 280, 110, frame.Params.Output[FRAME_INFO])
+    panel(doc, "Verdict", 1260, 230, 520, 160, building.Params.Output[OUT_VERDICT])
 
     GH_DocumentIO(doc).SaveQuiet(OUT)
     gh.Instances.DocumentServer.AddDocument(doc)

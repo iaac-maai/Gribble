@@ -75,13 +75,13 @@ def main():
 
     sources = {
         OUTLINE: outline,
-        THICKNESS: slider(doc, "Thickness (m)", 0.10, 0.50, 0.30, 100, 120),
-        COUNT: slider(doc, "Columns", 4, 12, 6, 100, 160, integer=True),
-        SIZE: slider(doc, "Column size (m)", 0.08, 0.60, 0.35, 100, 200),
-        HEIGHT: slider(doc, "Height (m)", 2.5, 8.0, 3.0, 100, 240, decimals=1),
-        LOAD: slider(doc, "Load (kN/m2)", 0.0, 15.0, 3.0, 100, 280, decimals=1),
-        COLLAPSE: toggle(doc, "Collapse", False, 160, 330),
-        SCRUB: slider(doc, "Scrub", 0.0, 1.0, 0.0, 100, 370, decimals=3),
+        THICKNESS: slider(doc, "Thickness (m)", 0.10, 0.50, 0.30, 100, 130),
+        COUNT: slider(doc, "Columns", 4, 12, 6, 100, 175, integer=True),
+        SIZE: slider(doc, "Column size (m)", 0.08, 0.60, 0.35, 100, 220),
+        HEIGHT: slider(doc, "Height (m)", 2.5, 8.0, 3.0, 100, 265, decimals=1),
+        LOAD: slider(doc, "Load (kN/m2)", 0.0, 15.0, 3.0, 100, 310, decimals=1),
+        COLLAPSE: toggle(doc, "Collapse", False, 100, 355),
+        SCRUB: slider(doc, "Scrub", 0.0, 1.0, 0.0, 100, 400, decimals=3),
     }
     for index, source in sources.items():
         comp.Params.Input[index].AddSource(source)
