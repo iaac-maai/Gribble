@@ -2,7 +2,9 @@
 # the demo building intact (heatmap), the same building with a ground floor column removed,
 # and the simulated collapse (every frame).
 #   powershell -ExecutionPolicy Bypass -File scripts\video\make_video_data.ps1   (after scripts\build.ps1)
-param([int]$Remove = 1, [string]$Out = "")
+#   -Remove -1 removes nothing; -Slab, -Column, -SpanX, -Storeys change the Frame design (defaults: 0.30, 0.45, 6, 4)
+param([int]$Remove = 1, [string]$Out = "", [double]$Slab = 0.30, [double]$Column = 0.45, [double]$SpanX = 6.0,
+      [int]$Storeys = 4)
 $ErrorActionPreference = "Stop"
 if (-not $env:BREAKPOINT_PORT) { $env:BREAKPOINT_PORT = "28771" }   # never the engine of a running Rhino
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
@@ -15,7 +17,9 @@ $Eng = [Breakpoint.Engine.BlenderEngine]
 $J = [Newtonsoft.Json.Linq.JObject]
 
 function New-Model {
-    $m = [Breakpoint.Building.FrameGenerator]::Model((New-Object Breakpoint.Building.FrameSpec))
+    $spec = New-Object Breakpoint.Building.FrameSpec
+    $spec.Slab = $Slab; $spec.Column = $Column; $spec.SpanX = $SpanX; $spec.Storeys = $Storeys
+    $m = [Breakpoint.Building.FrameGenerator]::Model($spec)
     $m.SlabRebarPercent = 0.8
     return $m
 }
@@ -30,7 +34,7 @@ $worst = $r.Elements | Sort-Object Util -Descending | Select-Object -First 1
 
 # 2. Demolition: the same building without one ground floor column.
 $m2 = New-Model
-[void]$m2.Removed.Add($Remove)
+if ($Remove -ge 0) { [void]$m2.Removed.Add($Remove) }
 $r2 = $A::Analyse($m2)
 $plan = $C::Build($m2, $r2, 200)
 $msg = $plan.ToMessage(100000)          # every frame (Blender clamps to the frame count)
@@ -38,14 +42,16 @@ $err = $Eng::EnsureRunning(); if ($err) { throw $err }
 $reply = $Eng::Request($msg, 900000)
 if ($reply["ok"].ToString() -ne "True") { throw ("Blender: " + $reply["error"]) }
 try { [void]$Eng::Request($J::Parse('{"type":"quit"}'), 5000) } catch {}
-$gone = $m2.Elements[$Remove]
 $first = $r2.Elements | Where-Object { $_.Round -eq 0 } | Sort-Object FailUtil -Descending | Select-Object -First 1
 
 $data = New-Object Newtonsoft.Json.Linq.JObject
 $data["intact"] = $intact["pieces"]
 $data["removed_pieces"] = $msg["pieces"]
-$box = "[{0},{1},{2},{3},{4},{5}]" -f $gone.X0, $gone.X1, $gone.Y0, $gone.Y1, $gone.Z0, $gone.Z1
-$data["removed_box"] = [Newtonsoft.Json.Linq.JArray]::Parse($box.Replace(",,", ","))
+if ($Remove -ge 0) {
+    $gone = $m2.Elements[$Remove]
+    $box = [string]::Join(",", @($gone.X0, $gone.X1, $gone.Y0, $gone.Y1, $gone.Z0, $gone.Z1 | ForEach-Object { $_.ToString([Globalization.CultureInfo]::InvariantCulture) }))
+    $data["removed_box"] = [Newtonsoft.Json.Linq.JArray]::Parse("[" + $box + "]")
+}
 $data["frames"] = $reply["frames"]
 $data["times"] = $reply["times"]
 $data["floor"] = $msg["floor"]

@@ -34,6 +34,7 @@ def args():
     ap.add_argument("--frames", help="also write PNG frames of the 3D part here (for a GIF)")
     ap.add_argument("--preview", action="store_true", help="small and fast, to check the layout")
     ap.add_argument("--stills", help="comma separated video frames to render as PNG instead of the video")
+    ap.add_argument("--clip", help="render only a short 3D clip, no captions, as PNG frames into this folder")
     return ap.parse_known_args(argv)[0]
 
 
@@ -125,13 +126,16 @@ def build_3d(data):
 
     intact = [box("I_%d" % i, p["box"], p.get("rot", 0.0), p["color"]) for i, p in enumerate(data["intact"])]
     broken = [box("R_%d" % i, p["box"], p.get("rot", 0.0), p["color"]) for i, p in enumerate(data["removed_pieces"])]
-    ghost = box("Removed", data["removed_box"], 0.0, (255, 30, 30), grow=0.06)
+    rb = data.get("removed_box")
+    if not rb:                                      # nothing removed: the design fails on its own
+        s_gone = s_demo
     for o in intact:
         visible(o, [(s_heat, s_gone)], end)
     for o in broken:
         visible(o, [(s_gone, end + 1)], end)
-    blinks = [(a, a + 9) for a in range(s_demo, s_gone, 18)]
-    visible(ghost, blinks, end)
+    if rb:
+        ghost = box("Removed", rb, 0.0, (255, 30, 30), grow=0.06)
+        visible(ghost, [(a, a + 9) for a in range(s_demo, s_gone, 18)], end)
 
     # The collapse: Blender's motion of every piece, at half speed.
     rest = [(o.location.copy(), Euler(o.rotation_euler).to_quaternion()) for o in broken]
@@ -175,10 +179,10 @@ def build_3d(data):
         cam.keyframe_insert("location", frame=frame)
 
     # Face the removed element, so nothing (like the core) stands between it and the camera.
-    rb = data["removed_box"]
-    face = math.degrees(math.atan2((rb[2] + rb[3]) / 2 - centre.y, (rb[0] + rb[1]) / 2 - centre.x))
+    fx, fy = ((rb[0] + rb[1]) / 2, (rb[2] + rb[3]) / 2) if rb else (lo.x + (hi.x - lo.x) * 0.3, lo.y)
+    face = math.degrees(math.atan2(fy - centre.y, fx - centre.x))
     d, h = size * 1.05, hi.z * 1.15
-    for k in range(0, HEAT + 1, 24):                # heatmap: slow orbit, ending in front of the column
+    for k in range(0, HEAT + 1, 12):                # heatmap: slow orbit, ending in front of the column
         at(s_heat + k, face + 95 - 80 * k / HEAT, d, h)
     at(s_demo, face + 15, d * 0.95, h * 0.55)       # demolition: lower, facing the removed column
     at(s_fall - 1, face + 5, d * 0.95, h * 0.55)
@@ -193,7 +197,7 @@ def build_3d(data):
     aim(s_wreck, hi.z * 0.1)
     at(s_fall + (e_fall - s_fall) // 2, face - 10, d * 1.05, h * 0.9)
     at(s_wreck, face - 20, d * 1.05, h * 1.1)
-    for k in range(0, WRECK + 1, 24):               # wreck: orbit, from above
+    for k in range(0, WRECK + 1, 12):               # wreck: orbit, from above
         at(s_wreck + k, face - 20 - 90 * k / WRECK, d, h * 1.2)
 
     # Workbench: fast, clean, colours exactly as in Rhino.
@@ -364,10 +368,29 @@ def edit(data, t, out, preview):
     return video
 
 
+def clip(data, folder):
+    """A short caption-free shot for the README gallery: heatmap, removal, collapse, wreck."""
+    global HEAT, DEMO, HOLD, WRECK, SLOW
+    HEAT, DEMO, HOLD, WRECK, SLOW = 3 * FPS, (2 * FPS if data.get("removed_box") else 0), FPS // 2, 2 * FPS, 1
+    t = build_3d(data)
+    scene = bpy.data.scenes["Building"]
+    scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = 640, 360, 100
+    if hasattr(scene.render.image_settings, "media_type"):
+        scene.render.image_settings.media_type = "IMAGE"
+    scene.render.image_settings.file_format = "PNG"
+    scene.frame_step = 2
+    scene.render.filepath = os.path.join(os.path.abspath(folder), "f_")
+    bpy.ops.render.render(animation=True, scene=scene.name)
+    print("CLIP", folder, t["end"], flush=True)
+
+
 def main():
     a = args()
     with open(a.data, encoding="utf-8") as fh:
         data = json.load(fh)
+    if a.clip:
+        clip(data, a.clip)
+        return
     t = build_3d(data)
     video = edit(data, t, os.path.abspath(a.out), a.preview)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
