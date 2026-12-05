@@ -32,6 +32,14 @@ namespace Breakpoint.Components
         private readonly List<TextDot> _labels = new List<TextDot>();
         private readonly List<Mesh> _ghosts = new List<Mesh>();
 
+        // Open in Blender: once per collapse result, in the background.
+        private readonly object _exportLock = new object();
+        private string _exportKey, _exportStatus;
+        private bool _exporting, _exportFailed;
+
+        // Play: the collapse animates by itself in the Rhino viewport.
+        private readonly System.Diagnostics.Stopwatch _clock = new System.Diagnostics.Stopwatch();
+
         // Display pieces are expensive for non-box solids: keep them for the current plan.
         private string _piecesKey;
         private List<Mesh> _pieceMeshes;
@@ -81,6 +89,12 @@ namespace Breakpoint.Components
             p.AddIntegerParameter("Detail", "D",
                 "Most pieces in the collapse: more looks better, simulates slower (100 fast, 200 default, 500 slow)",
                 GH_ParamAccess.item, BuildingCollapse.DefaultMaxPieces);
+            p.AddBooleanParameter("Play", "Pl",
+                "Play the collapse in the Rhino viewport by itself, in a loop (instead of dragging Scrub). Needs Collapse on",
+                GH_ParamAccess.item, false);
+            p.AddBooleanParameter("Open in Blender", "Bl",
+                "Save the collapse as a .blend file (in Documents, Breakpoint folder) and open it in Blender: " +
+                "play, orbit and render it there. Needs Collapse on", GH_ParamAccess.item, false);
         }
 
         protected override void RegisterOutputParams(GH_OutputParamManager p)
@@ -106,7 +120,7 @@ namespace Breakpoint.Components
             List<int> remove = new List<int>();
             double load = 3.0, rebar = 0.5, scrub = 1.0;
             string concrete = "C30/37";
-            bool collapse = false, labels = true;
+            bool collapse = false, labels = true, play = false, openInBlender = false;
             int detail = BuildingCollapse.DefaultMaxPieces;
             if (!da.GetDataList(0, goos))
                 return;
@@ -118,6 +132,10 @@ namespace Breakpoint.Components
             da.GetData(6, ref scrub);
             da.GetData(7, ref labels);
             da.GetData(8, ref detail);
+            da.GetData(9, ref play);
+            da.GetData(10, ref openInBlender);
+            if (!play)
+                _clock.Reset();
             detail = Math.Max(30, Math.Min(2000, detail));
 
             // Everything is analysed in metres; Rhino units are converted both ways.
@@ -193,6 +211,11 @@ namespace Breakpoint.Components
                     _labels.Add(Label(model.Elements[i], toDoc));
             }
 
+            if ((openInBlender || play) && !collapse)
+                AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, "Switch Collapse on to play the collapse or open it in Blender.");
+            if (openInBlender && collapse && !result.Collapses)
+                AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, "Nothing falls, so there is no collapse to open in Blender.");
+
             if (!collapse)
             {
                 List<Mesh> coloured = new List<Mesh>();
@@ -229,11 +252,25 @@ namespace Breakpoint.Components
                 return;
             }
 
+            string exportLine = openInBlender ? OpenInBlender(message) : null;
+
             List<Mesh> shapes = PieceMeshes(model, plan, meshes, SimulationCache.Hash(message.ToString(Formatting.None)));
             Transform[] motion = null;
             string status;
             if (state == SimulationCache.State.Ready)
             {
+                if (play)
+                {
+                    // Real time, looping with a one-second pause at the end; redraw about 25 times a second.
+                    if (!_clock.IsRunning)
+                        _clock.Start();
+                    double length = times[times.Count - 1];
+                    double t = _clock.Elapsed.TotalSeconds % (length + 1.0);
+                    scrub = length > 0 ? Math.Min(1.0, t / length) : 1.0;
+                    GH_Document doc = OnPingDocument();
+                    if (doc != null)
+                        doc.ScheduleSolution(40, d => ExpireSolution(false));
+                }
                 int index = (int)Math.Round(Math.Max(0.0, Math.Min(1.0, scrub)) * (frames.Count - 1));
                 motion = frames[index];
                 status = string.Format("Collapse at t = {0:0.00} s of {1:0.0} s  ({2} pieces, {3} joints break on schedule)",
@@ -256,7 +293,37 @@ namespace Breakpoint.Components
                 pieces.Add(m);
             }
             da.SetDataList(1, pieces);
+            if (exportLine != null)
+                status += "\n" + exportLine;
             da.SetData(5, status + "\n\n" + result.Verdict);
+        }
+
+        /// <summary>Saves and opens this collapse in Blender, once per result. Returns a status line.</summary>
+        private string OpenInBlender(JObject message)
+        {
+            string key = SimulationCache.Hash(message.ToString(Formatting.None));
+            lock (_exportLock)
+            {
+                if (key != _exportKey && !_exporting)
+                {
+                    _exporting = true;
+                    _exportFailed = false;
+                    _exportKey = key;
+                    _exportStatus = "Saving the collapse for Blender (it opens by itself when ready)...";
+                    BlenderExport.Open(message, (text, ok) =>
+                    {
+                        lock (_exportLock)
+                        {
+                            _exportStatus = text;
+                            _exportFailed = !ok;
+                            _exporting = false;
+                        }
+                        RhinoApp.InvokeOnUiThread(new Action(Refresh));
+                    });
+                }
+                AddRuntimeMessage(_exportFailed ? GH_RuntimeMessageLevel.Error : GH_RuntimeMessageLevel.Remark, _exportStatus);
+                return _exportStatus;
+            }
         }
 
         /// <summary>UI thread: re-run this component so it picks up the finished simulation.</summary>

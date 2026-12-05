@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Breakpoint.Collapse;
 using Breakpoint.Structure;
+using Breakpoint.Util;
 using Newtonsoft.Json.Linq;
 
 namespace Breakpoint.Building
@@ -319,6 +320,8 @@ namespace Breakpoint.Building
                 if (p.Angle != 0)
                     o["rot"] = Math.Round(p.Angle, 7);
                 o["mass"] = Math.Round(p.Mass, 2);
+                System.Drawing.Color c = Heatmap.Of(p.Util);
+                o["color"] = new JArray(c.R, c.G, c.B);      // only used when saved as a .blend
                 pieces.Add(o);
             }
             JArray joints = new JArray();
