@@ -152,3 +152,21 @@ def live_status(msg):
     return {"ok": True, "pieces": len(objs), "frames": len(_live["frames"]),
             "frame": scene.frame_current,
             "z": [round(o.matrix_world.translation.z, 4) for o in objs]}
+
+
+@handler("live_screenshot")
+def live_screenshot(msg):
+    """Saves a picture of the viewer's own window; the reply says where its 3D view is in it.
+
+    Blender draws it itself, so nothing else on the screen can end up in the picture.
+    """
+    win = bpy.context.window_manager.windows[0]
+    area = next((a for a in win.screen.areas if a.type == "VIEW_3D"), None)
+    region = next((r for r in area.regions if r.type == "WINDOW"), None) if area else None
+    with bpy.context.temp_override(window=win, area=area, region=region):
+        bpy.ops.wm.redraw_timer(type="DRAW_WIN_SWAP", iterations=1)
+        bpy.ops.screen.screenshot(filepath=msg["path"])
+    # The 3D view, in pixels from the window's top left corner.
+    view = [region.x, win.height - region.y - region.height, region.width, region.height] if region else None
+    return {"ok": True, "path": msg["path"], "view": view, "window": [win.width, win.height],
+            "frame": bpy.context.scene.frame_current}

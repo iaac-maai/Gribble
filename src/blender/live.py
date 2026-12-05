@@ -37,6 +37,8 @@ def _tick():
 
 
 def main():
+    # No splash screen over the building (only for this session: factory settings are not saved).
+    bpy.context.preferences.view.show_splash = False
     # Start from an empty scene: no default cube, camera or light.
     for obj in list(bpy.data.objects):
         bpy.data.objects.remove(obj, do_unlink=True)
