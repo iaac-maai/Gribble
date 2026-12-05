@@ -31,6 +31,16 @@ Write-Host "Built $out"
 if ($Install) {
     $lib = Join-Path $env:APPDATA "Grasshopper\Libraries\Termite"
     New-Item -ItemType Directory -Force $lib | Out-Null
+    # The plugin used to be called Breakpoint: an old copy would load the same components twice.
+    $legacy = Join-Path $env:APPDATA "Grasshopper\Libraries\Breakpoint"
+    if (Test-Path $legacy) {
+        Get-ChildItem $legacy -Filter "*.gha" | ForEach-Object {
+            try { Remove-Item $_.FullName -Force -ErrorAction Stop }
+            catch { Rename-Item $_.FullName ($_.Name + ".old-" + (Get-Date -Format "yyyyMMddHHmmss")) }
+        }
+        Remove-Item -Recurse -Force $legacy -ErrorAction SilentlyContinue
+        Write-Host "Removed the old Breakpoint install"
+    }
     # Clear old copies. A loaded plugin (Rhino, or a background Rhino.Compute) cannot be deleted,
     # but it can be renamed: Grasshopper only loads *.gha, so a renamed copy is ignored.
     Get-ChildItem $lib -Filter "*.gha.old-*" | ForEach-Object { Remove-Item $_.FullName -Force -ErrorAction SilentlyContinue }
