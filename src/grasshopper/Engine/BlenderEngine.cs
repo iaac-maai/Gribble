@@ -95,6 +95,26 @@ namespace Termite.Engine
             }
         }
 
+        /// <summary>True when something accepts connections on the port (answering or not).</summary>
+        private static bool PortTaken(int port)
+        {
+            try
+            {
+                using (TcpClient client = new TcpClient())
+                {
+                    IAsyncResult connecting = client.BeginConnect("127.0.0.1", port, null, null);
+                    if (!connecting.AsyncWaitHandle.WaitOne(500))
+                        return false;
+                    client.EndConnect(connecting);
+                    return true;
+                }
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
         private static readonly object StartLock = new object();
 
         /// <summary>
@@ -111,6 +131,17 @@ namespace Termite.Engine
         {
             if (Ping())
                 return null;
+            if (PortTaken(Port))
+            {
+                // Something holds the port but does not answer: usually our engine, still busy
+                // with a long simulation. Starting a second Blender would only fail on the port.
+                if (_process != null && !_process.HasExited)
+                    return "Blender is still busy with the previous simulation. " +
+                           "Wait a moment, or lower Detail for faster simulations.";
+                return string.Format("Port {0} is held by another program, possibly a Blender engine left over " +
+                                     "from an earlier Rhino session. It closes by itself within a few seconds after " +
+                                     "its simulation; otherwise end the background blender.exe in Task Manager.", Port);
+            }
 
             string blender = FindBlender();
             if (blender == null)
