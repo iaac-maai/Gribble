@@ -9,6 +9,7 @@ process (Rhino) exits, so no orphan Blender is ever left running.
 import argparse
 import os
 import sys
+import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -67,15 +68,19 @@ def main():
         sys.exit(1)
     print("Termite engine ready on port %d (Blender %s)" % (args.port, bpy.app.version_string), flush=True)
 
-    last_check = 0.0
+    # Watch Rhino on a separate thread: a long simulation keeps the main loop busy, and an
+    # engine that outlives its Rhino would hold the port and block the next Rhino's engine.
+    def watch_parent():
+        while True:
+            time.sleep(2.0)
+            if not parent_alive(args.parent_pid):
+                print("Termite engine: Rhino closed, exiting", flush=True)
+                os._exit(0)
+    threading.Thread(target=watch_parent, daemon=True, name="ParentWatch").start()
+
     while not engine.state["quit"]:
         if not engine.process_pending():
             time.sleep(0.02)
-        if time.time() - last_check > 2.0:
-            last_check = time.time()
-            if not parent_alive(args.parent_pid):
-                print("Termite engine: Rhino closed, exiting", flush=True)
-                break
     engine.stop()
     print("Termite engine stopped", flush=True)
 
