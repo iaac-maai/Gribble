@@ -1,0 +1,36 @@
+# Builds dist\Breakpoint\ : Breakpoint.gha + the Blender engine it starts.
+#   powershell -ExecutionPolicy Bypass -File scripts\build.ps1 [-Install]
+# -Install also copies it into Grasshopper's Libraries folder (restart Rhino after).
+# Needs only Rhino 8 and Windows' built-in C# compiler (C# 5 syntax); no Visual Studio.
+param([switch]$Install)
+$ErrorActionPreference = "Stop"
+
+$root  = Split-Path $PSScriptRoot -Parent
+$rhino = "C:\Program Files\Rhino 8\System"
+$gh    = "C:\Program Files\Rhino 8\Plug-ins\Grasshopper"
+$fw    = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319"
+$out   = Join-Path $root "dist\Breakpoint"
+
+if (Test-Path $out) { Remove-Item -Recurse -Force $out }
+New-Item -ItemType Directory -Force "$out\blender" | Out-Null
+
+$refs = @("$rhino\RhinoCommon.dll", "$gh\Grasshopper.dll", "$gh\GH_IO.dll",
+          "$rhino\Newtonsoft.Json.dll", "$fw\netstandard.dll",
+          "System.dll", "System.Core.dll", "System.Drawing.dll", "System.Windows.Forms.dll")
+$sources = Get-ChildItem "$root\src\grasshopper" -Recurse -Filter *.cs | ForEach-Object { $_.FullName }
+$cscArgs = @("-nologo", "-target:library", "-optimize+", "-out:$out\Breakpoint.gha") +
+           ($refs | ForEach-Object { "-r:$_" }) + $sources
+& "$fw\csc.exe" @cscArgs
+if ($LASTEXITCODE -ne 0) { throw "Compile failed" }
+
+# Ship the Blender engine next to the .gha (without Python caches).
+Copy-Item "$root\src\blender\*" "$out\blender\" -Recurse -Force
+Get-ChildItem "$out\blender" -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
+Write-Host "Built $out"
+
+if ($Install) {
+    $lib = Join-Path $env:APPDATA "Grasshopper\Libraries\Breakpoint"
+    if (Test-Path $lib) { Remove-Item -Recurse -Force $lib }
+    Copy-Item $out $lib -Recurse -Force
+    Write-Host "Installed to $lib  (restart Rhino to load it)"
+}
