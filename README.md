@@ -1,6 +1,12 @@
-# Termite
+<p align="center">
+  <img src="media/logo/termite_256.png" width="160" alt="Termite logo: a termite seen from above, its body banded blue to red like the heatmap">
+</p>
 
-**See where your structure is stressed, and watch it fail.**
+<h1 align="center">Termite</h1>
+
+<p align="center"><b>See where your structure is stressed, and watch it fail.</b></p>
+
+<p align="center"><sub>Termites build some of nature's most complex structures, and bring buildings down from the inside. The logo's body is banded like the plugin's heatmap: cool blue at the tail, red where it is overloaded.</sub></p>
 
 Termite is a set of Grasshopper components for early-stage structural design in concrete. They colour every element of a building by how hard it is working (a **heatmap**). Take a column out, or make something too thin, and they **simulate the collapse**: slabs crack and punch through, columns crush and buckle, and the building comes down, in the Rhino viewport and, live, in Blender.
 
@@ -245,11 +251,12 @@ Full list and assumptions: [docs/structural-method.md](docs/structural-method.md
 - **Simplified checks.** Slab bending, punching shear without shear reinforcement, column compression with bending, column buckling and deflection (L/250). Not checked: one-way shear, cracking, fire, dynamic effects, horizontal loads, foundations.
 - **The collapse is a visualisation, not a prediction.** It shows *where* the structure is overloaded and roughly how it would fail. The order and timing of breaks are illustrative.
 - **Rhino 8 on Windows,** with Blender 4.2 or newer for the collapse.
+- **The name.** An unrelated Grasshopper plugin for clay 3D printing is also called [Termite](https://www.food4rhino.com/en/app/termite). Installing both has not been tested; their components would at least share the Termite tab.
 
 ## Install
 
 1. Copy the `Termite` folder (`Termite.gha` plus the `blender` folder) into `%APPDATA%\Grasshopper\Libraries\`, or run `scripts\build.ps1 -Install`.
-2. For the collapse, install [Blender](https://www.blender.org/download/) 4.2 or newer. Termite finds it in `C:\Program Files\Blender Foundation\`. For another location, set the environment variable `TERMITE_BLENDER` to the full path of `blender.exe`.
+2. For the collapse, install [Blender](https://www.blender.org/download/) 4.2 or newer. Blender is the physics engine: gravity, falling and collisions. Without it, the heatmap and the Verdict still work, but nothing falls. Termite finds it in `C:\Program Files\Blender Foundation\`. For another location, set the environment variable `TERMITE_BLENDER` to the full path of `blender.exe`.
 3. Restart Rhino and open Grasshopper. The components are in the **Termite** tab.
 4. Open [examples/building_demo.gh](examples/building_demo.gh) (the building) or [examples/termite_demo.gh](examples/termite_demo.gh) (one slab). To rebuild them, run [examples/build_building_demo.py](examples/build_building_demo.py) or [examples/build_demo_gh.py](examples/build_demo_gh.py) in Rhino with `_-RunPythonScript`.
 
@@ -293,8 +300,8 @@ src/blender/                  what Blender runs: the engine, collapse physics, t
 tests/                        automated tests and heatmap drawings
 examples/                     ready-to-open definitions (.gh) and the scripts that build them
 docs/                         architecture, structural method, protocol, presentation
-media/                        README pictures, screenshots, explainer video
-scripts/                      build and install; capture/ and video/ make the pictures and the video
+media/                        logo, README pictures, screenshots, explainer video
+scripts/                      build and install, make_logo.ps1; capture/ and video/ make the pictures and the video
 ```
 
 ## Deliverables (course brief)
