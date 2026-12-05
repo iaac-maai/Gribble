@@ -169,6 +169,30 @@ flowchart LR
 - **Motions, not meshes, come back.** Results are cached, so Scrub and Play are instant.
 - **Live Blender** is a second, visible Blender window. Grasshopper sends it the coloured pieces whenever they change, the motion once per simulation, and the current frame on every Scrub or Play step, from a background thread that only ever queues the newest update.
 
+### How the physics comes back from Blender
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant GH as Grasshopper<br/>Termite Building
+    participant BG as Background thread<br/>(Rhino never waits)
+    participant BL as Hidden Blender<br/>engine, port 28770
+    GH->>BG: Collapse on: pieces (boxes + mass),<br/>joints (break time or strength), floor, duration
+    BG->>BL: start blender.exe in the background (first time only)
+    BG->>BL: "collapse" request, JSON over TCP
+    Note over BL: builds a rigid body per piece, the ground<br/>and breakable joints, then Bullet physics<br/>simulates gravity and collisions, 24 fps
+    BL-->>BG: motion of every piece per frame<br/>(rotation + position, 12 numbers)
+    BG-->>GH: cached: Grasshopper recomputes
+    Note over GH: Scrub / Play pick a frame from the cache<br/>and move the Rhino pieces: no new simulation
+```
+
+1. **Grasshopper prepares the problem.** With Collapse on, Termite Building cuts every element into box pieces with their mass. It joins touching pieces with joints, each switched off at the time the analysis says that element fails. Other joints break only on a hard impact, or never.
+2. **A hidden Blender does the physics.** The plugin starts `blender.exe` in the background, with no window. It runs [src/blender/engine.py](src/blender/engine.py) and stays up for the Rhino session. Blender turns the request into rigid bodies and lets its physics engine (Bullet) run the fall: [src/blender/termite_engine/collapse.py](src/blender/termite_engine/collapse.py).
+3. **Only the motion comes back.** For every recorded frame, each piece's rotation and position. Grasshopper applies it to its own geometry, so the reply stays small and the pieces stay exact.
+4. **The same motion feeds the visible Blender.** Live Blender receives it and follows Scrub and Play. Open in Blender turns it into keyframes in a saved `.blend` file.
+
+The message formats are in [docs/protocol.md](docs/protocol.md).
+
 ### Inside the analysis
 
 ```mermaid
