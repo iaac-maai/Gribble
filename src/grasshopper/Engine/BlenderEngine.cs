@@ -80,9 +80,14 @@ namespace Breakpoint.Engine
 
         public static bool Ping()
         {
+            return Ping(Port);
+        }
+
+        public static bool Ping(int port)
+        {
             try
             {
-                return Request(new JObject { { "type", "ping" } }, 2000).Value<bool>("ok");
+                return Request(new JObject { { "type", "ping" } }, 2000, port).Value<bool>("ok");
             }
             catch (Exception)
             {
@@ -139,10 +144,15 @@ namespace Breakpoint.Engine
 
         public static JObject Request(JObject message, int timeoutMs)
         {
+            return Request(message, timeoutMs, Port);
+        }
+
+        public static JObject Request(JObject message, int timeoutMs, int port)
+        {
             byte[] body = Encoding.UTF8.GetBytes(message.ToString(Formatting.None));
             using (TcpClient client = new TcpClient())
             {
-                IAsyncResult connecting = client.BeginConnect("127.0.0.1", Port, null, null);
+                IAsyncResult connecting = client.BeginConnect("127.0.0.1", port, null, null);
                 if (!connecting.AsyncWaitHandle.WaitOne(2000))
                     throw new IOException("Could not connect to the Blender engine");
                 client.EndConnect(connecting);

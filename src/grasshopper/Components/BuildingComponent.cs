@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Linq;
 using Breakpoint.Building;
 using Breakpoint.Collapse;
+using Breakpoint.Engine;
 using Breakpoint.Structure;
 using Breakpoint.Util;
 using Grasshopper.Kernel;
@@ -37,6 +38,9 @@ namespace Breakpoint.Components
         private string _exportKey, _exportStatus;
         private bool _exporting, _exportFailed;
 
+        // Live Blender: the last scene sent (pieces, with or without the collapse motion).
+        private string _liveKey;
+
         // Play: the collapse animates by itself in the Rhino viewport.
         private readonly System.Diagnostics.Stopwatch _clock = new System.Diagnostics.Stopwatch();
 
@@ -51,6 +55,7 @@ namespace Breakpoint.Components
                    "Breakpoint", "Structure")
         {
             _simulations = new SimulationCache(() => RhinoApp.InvokeOnUiThread(new Action(Refresh)));
+            LiveLink.Changed += () => RhinoApp.InvokeOnUiThread(new Action(Refresh));
         }
 
         public override Guid ComponentGuid
@@ -95,6 +100,9 @@ namespace Breakpoint.Components
             p.AddBooleanParameter("Open in Blender", "Bl",
                 "Save the collapse as a .blend file (in Documents, Breakpoint folder) and open it in Blender: " +
                 "play, orbit and render it there. Needs Collapse on", GH_ParamAccess.item, false);
+            p.AddBooleanParameter("Live Blender", "Lv",
+                "Mirror this in a live Blender window: the coloured building, and the collapse in sync with " +
+                "Scrub and Play. Control it here, watch (and render) it there", GH_ParamAccess.item, false);
         }
 
         protected override void RegisterOutputParams(GH_OutputParamManager p)
@@ -120,7 +128,7 @@ namespace Breakpoint.Components
             List<int> remove = new List<int>();
             double load = 3.0, rebar = 0.5, scrub = 1.0;
             string concrete = "C30/37";
-            bool collapse = false, labels = true, play = false, openInBlender = false;
+            bool collapse = false, labels = true, play = false, openInBlender = false, live = false;
             int detail = BuildingCollapse.DefaultMaxPieces;
             if (!da.GetDataList(0, goos))
                 return;
@@ -134,6 +142,9 @@ namespace Breakpoint.Components
             da.GetData(8, ref detail);
             da.GetData(9, ref play);
             da.GetData(10, ref openInBlender);
+            da.GetData(11, ref live);
+            if (!live)
+                _liveKey = null;
             if (!play)
                 _clock.Reset();
             detail = Math.Max(30, Math.Min(2000, detail));
@@ -216,6 +227,10 @@ namespace Breakpoint.Components
             if (openInBlender && collapse && !result.Collapses)
                 AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, "Nothing falls, so there is no collapse to open in Blender.");
 
+            // Live Blender, building at rest (no collapse to show).
+            if (live && (!collapse || !result.Collapses))
+                LiveUpdate(BuildingCollapse.Build(model, result, detail), null, null, 0);
+
             if (!collapse)
             {
                 List<Mesh> coloured = new List<Mesh>();
@@ -273,6 +288,8 @@ namespace Breakpoint.Components
                 }
                 int index = (int)Math.Round(Math.Max(0.0, Math.Min(1.0, scrub)) * (frames.Count - 1));
                 motion = frames[index];
+                if (live)
+                    LiveUpdate(plan, frames, times, index);
                 status = string.Format("Collapse at t = {0:0.00} s of {1:0.0} s  ({2} pieces, {3} joints break on schedule)",
                                        times[index], plan.Seconds, plan.Pieces.Count, plan.FailingJoints);
             }
@@ -281,6 +298,8 @@ namespace Breakpoint.Components
                 status = string.Format("Simulating the collapse in Blender ({0} pieces)... Rhino stays usable; " +
                                        "the pieces move when it is ready.", plan.Pieces.Count);
                 AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, "Simulating the collapse in the background...");
+                if (live)
+                    LiveUpdate(plan, null, null, 0);
             }
 
             List<Mesh> pieces = new List<Mesh>();
@@ -296,6 +315,44 @@ namespace Breakpoint.Components
             if (exportLine != null)
                 status += "\n" + exportLine;
             da.SetData(5, status + "\n\n" + result.Verdict);
+        }
+
+        /// <summary>
+        /// Mirrors the pieces (and the collapse motion, once simulated) in the live Blender
+        /// window. The scene is sent only when it changes; the frame on every solution.
+        /// </summary>
+        private void LiveUpdate(BuildingCollapse plan, List<Transform[]> frames, List<double> times, int index)
+        {
+            JObject msg = plan.ToMessage(Samples);
+            bool moving = frames != null;
+            string key = SimulationCache.Hash(msg["pieces"].ToString(Formatting.None)) + (moving ? "|collapse" : "|rest");
+            if (key != _liveKey)
+            {
+                JObject scene = new JObject();
+                scene["pieces"] = msg["pieces"];
+                scene["floor"] = msg["floor"];
+                if (moving)
+                {
+                    JArray rows = new JArray();
+                    foreach (Transform[] frame in frames)
+                    {
+                        JArray row = new JArray();
+                        foreach (Transform t in frame)
+                            for (int r = 0; r < 3; r++)
+                                for (int c = 0; c < 4; c++)
+                                    row.Add(Math.Round(t[r, c], 5));
+                        rows.Add(row);
+                    }
+                    scene["frames"] = rows;
+                    scene["times"] = new JArray(times);
+                }
+                LiveLink.SendScene(scene);
+                _liveKey = key;
+            }
+            if (moving)
+                LiveLink.SendFrame(index);
+            string status = LiveLink.Status;
+            AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, status.Length > 0 ? status : "Sending to the live Blender window...");
         }
 
         /// <summary>Saves and opens this collapse in Blender, once per result. Returns a status line.</summary>
