@@ -63,5 +63,30 @@ namespace Breakpoint.Util
             }
             return bmp;
         }
+
+        /// <summary>24x24: a grey frame drawn as lines, the building before analysis.</summary>
+        public static Bitmap Frame()
+        {
+            Bitmap bmp = new Bitmap(24, 24);
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.Clear(Color.Transparent);
+                using (SolidBrush slab = new SolidBrush(Color.FromArgb(150, 150, 150)))
+                using (SolidBrush column = new SolidBrush(Color.FromArgb(90, 90, 90)))
+                {
+                    for (int f = 0; f < 3; f++)
+                    {
+                        int y = 16 - f * 7;
+                        g.FillRectangle(slab, 1, y, 22, 2);
+                        foreach (int x in new[] { 2, 10, 19 })
+                            g.FillRectangle(column, x, y + 2, 3, 5);
+                    }
+                }
+                using (Pen accent = new Pen(Heatmap.Of(0.3), 1.5f))
+                    g.DrawLine(accent, 0, 23, 24, 23);
+            }
+            return bmp;
+        }
     }
 }
