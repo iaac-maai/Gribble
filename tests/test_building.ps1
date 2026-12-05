@@ -127,6 +127,17 @@ $br = $A::Analyse($big)
 $plan = $C::Build($big, $br, $C::DefaultMaxPieces)
 Check ($sw.Elapsed.TotalSeconds -lt 3) ("6 storeys, {0} elements: analysed and cut into {1} pieces in {2:0.00} s" -f $big.Elements.Count, $plan.Pieces.Count, $sw.Elapsed.TotalSeconds)
 
+# 10. The Frame component's building: the demo stands as generated, and removing a column fails.
+$spec = New-Object Breakpoint.Building.FrameSpec
+$fm = [Breakpoint.Building.FrameGenerator]::Model($spec)
+$fm.SlabRebarPercent = 0.8
+$fr = $A::Analyse($fm)
+Check ($fm.Elements.Count -eq 52 -and -not $fr.Collapses) ("Frame (3 x 2 bays, 4 storeys, core): {0} elements, {1}" -f $fm.Elements.Count, $fr.Verdict.Split("`n")[0])
+$fm = [Breakpoint.Building.FrameGenerator]::Model($spec)
+$fm.SlabRebarPercent = 0.8
+$fm.Removed.Add(1) | Out-Null
+Check (($A::Analyse($fm)).Collapses) "Frame with ground floor column #1 removed collapses"
+
 if ($SkipBlender) { Write-Host "ALL BUILDING ANALYSIS TESTS PASSED (physics skipped)"; exit 0 }
 
 # ---- physics ----
