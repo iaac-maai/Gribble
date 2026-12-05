@@ -30,7 +30,17 @@ Write-Host "Built $out"
 
 if ($Install) {
     $lib = Join-Path $env:APPDATA "Grasshopper\Libraries\Breakpoint"
-    if (Test-Path $lib) { Remove-Item -Recurse -Force $lib }
-    Copy-Item $out $lib -Recurse -Force
+    New-Item -ItemType Directory -Force $lib | Out-Null
+    # Clear old copies. A loaded plugin (Rhino, or a background Rhino.Compute) cannot be deleted,
+    # but it can be renamed: Grasshopper only loads *.gha, so a renamed copy is ignored.
+    Get-ChildItem $lib -Filter "*.gha.old-*" | ForEach-Object { Remove-Item $_.FullName -Force -ErrorAction SilentlyContinue }
+    $gha = Join-Path $lib "Breakpoint.gha"
+    if (Test-Path $gha) {
+        try { Remove-Item $gha -Force -ErrorAction Stop }
+        catch { Rename-Item $gha ("Breakpoint.gha.old-" + (Get-Date -Format "yyyyMMddHHmmss")); Write-Host "Old plugin in use: moved aside" }
+    }
+    $engineDir = Join-Path $lib "blender"
+    if (Test-Path $engineDir) { Remove-Item -Recurse -Force $engineDir }
+    Copy-Item "$out\*" $lib -Recurse -Force
     Write-Host "Installed to $lib  (restart Rhino to load it)"
 }
