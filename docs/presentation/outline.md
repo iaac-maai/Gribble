@@ -12,4 +12,4 @@ Required by the brief: objectives and goals, system architecture, limits, video 
 8. **Related tools:** Karamba3D (full FEA) and others, and how Breakpoint differs
 9. **Limits**
 10. **Next steps**
-11. **Team and links:** Jerome Eid, Soumyajyotti Datta; GitHub repo
+11. **Team and links:** Jerome Eid, Soumyajyoti Datta; GitHub repo

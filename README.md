@@ -198,4 +198,4 @@ scripts/                      build and install
 ## Team
 
 - Jerome Eid
-- Soumyajyotti Datta
+- Soumyajyoti Datta
