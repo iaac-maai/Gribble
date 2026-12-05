@@ -36,7 +36,8 @@ Scrub ─────►│              │
 Labels ────►│              │
 Detail ────►│              │
 Play ──────►│              │
-Blender ───►└──────────────┘
+Blender ───►│              │
+Live ──────►└──────────────┘
 ```
 
 | Input | Default | Meaning |
@@ -51,6 +52,7 @@ Blender ───►└──────────────┘
 | **Labels** | True | Show element numbers in the viewport |
 | **Detail** | 200 | Most pieces in the collapse: 100 fast, 200 default, 500 slow |
 | **Play** | False | Plays the collapse by itself in the Rhino viewport, in real time and in a loop (instead of dragging Scrub) |
+| **Live Blender** | False | Opens a Blender window that **mirrors Grasshopper live**: the coloured building, every change you make, and the collapse in sync with Scrub and Play. Control in Rhino, watch and render in Blender |
 | **Open in Blender** | False | Saves the collapse as a `.blend` in `Documents\Breakpoint` and opens it in Blender. The motion is saved as keyframes, with heatmap colours, a camera and a sun: press Space to play, orbit around, render the video (about 15 s to save) |
 
 **How it works**
@@ -143,6 +145,7 @@ Geometry inputs (Outline, Columns) follow the Rhino document units. Dimensions a
 - **Grasshopper decides what fails; Blender decides how it falls.** The engineering judgement comes from the analysis. Physics only makes it visible.
 - **The heatmap never needs Blender.** Blender only starts when Collapse is switched on, and stays running for the rest of the session.
 - **Motions, not meshes, come back.** Results are cached, so Scrub and Play are instant.
+- **Live Blender.** A second, visible Blender window runs `blender/live.py`, which listens on port 28780. Grasshopper sends it the coloured pieces whenever they change, the collapse motion once per simulation, and the current frame on every Scrub or Play step, all from a background thread with only the newest update queued. Blender applies the motion in a frame-change handler, so its own timeline, playback and rendering work as well.
 - **See it in Blender too.** *Open in Blender* asks the engine to freeze the simulation into keyframes and save a `.blend`, then opens it in a normal Blender window. Good for rendering the presentation video.
 
 More detail: [docs/architecture.md](docs/architecture.md) · [docs/structural-method.md](docs/structural-method.md) · [docs/protocol.md](docs/protocol.md)

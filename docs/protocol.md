@@ -46,6 +46,18 @@ Grasshopper sends the structure already cut into boxes, in metres. The slab comp
 | `pieces[].color` | Optional, `[r, g, b]` 0–255: heatmap colour, used only in an exported file |
 | `export` | Optional: a `.blend` path. After simulating, the engine removes the physics, saves every piece's motion as keyframes (every frame, linear), adds colours, a camera and a sun, and saves the file. The reply then includes `"file"` |
 
+## Live viewer (`live_scene`, `live_frame`)
+
+A visible Blender window started with `blender --factory-startup --python blender/live.py -- --port 28780`. Same framing. Requests are handled by a Blender timer, so the window stays usable.
+
+```json
+{"type": "live_scene", "pieces": [{"box": [...], "rot": 0.0, "color": [r, g, b]}, ...], "floor": 0.0,
+ "frames": [[12 numbers per piece], ...], "times": [0.0, 0.08, ...]}
+{"type": "live_frame", "index": 42}
+{"type": "live_status"}
+```
+`live_scene` replaces what the window shows. Without `frames` the building is shown at rest. `live_frame` moves the timeline (and the pieces) to a sampled frame. `live_status` reports what is shown (used by the tests). `quit` closes the window.
+
 In Blender, pieces become box rigid bodies (density 2500 kg/m³) and joints become fixed constraints. The simulation runs at 24 fps with 10 substeps (overridable with `substeps` and `joint_iterations`).
 
 Reply:

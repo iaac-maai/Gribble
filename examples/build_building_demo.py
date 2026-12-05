@@ -12,6 +12,7 @@ The definition is saved next to this script and opened in Grasshopper.
 Demo: change Storeys / Span / Column, then drag "Remove" to take a column out,
 switch Collapse on, and drag Scrub or switch "Play in Rhino" on. "Open in Blender"
 saves the collapse as a .blend and opens it in Blender (press Space there to play).
+"Live Blender" opens a Blender window that follows Grasshopper in sync.
 """
 
 import os
@@ -32,7 +33,7 @@ OUT = os.path.join(HERE, "building_demo.gh")
 BAYS_X, BAYS_Y, SPAN_X, SPAN_Y, STOREYS, STOREY_H, COLUMN, SLAB, CORE = range(9)
 FRAME_BUILDING, FRAME_INFO = 0, 1
 # Breakpoint Building inputs / outputs (see BuildingComponent.cs)
-BUILDING, REMOVE, LOAD, CONCRETE, REBAR, COLLAPSE, SCRUB, LABELS, DETAIL, PLAY, BLENDER = range(11)
+BUILDING, REMOVE, LOAD, CONCRETE, REBAR, COLLAPSE, SCRUB, LABELS, DETAIL, PLAY, BLENDER, LIVE = range(12)
 OUT_VERDICT = 5
 
 
@@ -108,6 +109,7 @@ def main():
         SCRUB: slider(doc, "Scrub", 0.0, 1.0, 0.0, 450, 460, decimals=3),
         PLAY: toggle(doc, "Play in Rhino", False, 510, 495),
         BLENDER: toggle(doc, "Open in Blender", False, 510, 525),
+        LIVE: toggle(doc, "Live Blender", False, 510, 555),
     }
     building.Params.Input[BUILDING].AddSource(frame.Params.Output[FRAME_BUILDING])
     for index, source in test.items():
