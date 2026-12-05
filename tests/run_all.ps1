@@ -8,6 +8,7 @@ if (-not (Test-Path $py)) { $py = "python" }
 $steps = @(
     @("Build",            { powershell -ExecutionPolicy Bypass -File "$root\scripts\build.ps1" }),
     @("Blender engine",   { & $py "$root\tests\test_engine.py" }),
+    @("Open in Blender",  { & $py "$root\tests\test_export.py" }),
     @("Plugin <-> engine",{ powershell -ExecutionPolicy Bypass -File "$root\tests\test_plugin.ps1" }),
     @("Structural solver",{ powershell -ExecutionPolicy Bypass -File "$root\tests\test_structure.ps1" }),
     @("Collapse",         { powershell -ExecutionPolicy Bypass -File "$root\tests\test_collapse.ps1" }),

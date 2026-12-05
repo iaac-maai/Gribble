@@ -17,12 +17,26 @@ namespace Breakpoint.Engine
     /// </summary>
     public static class BlenderEngine
     {
-        public const int Port = 28770;
+        public const int DefaultPort = 28770;
         private static Process _process;
+
+        /// <summary>28770, or BREAKPOINT_PORT: the tests use their own engine, never the one Rhino is using.</summary>
+        public static readonly int Port = ReadPort();
+
+        private static int ReadPort()
+        {
+            int port;
+            string text = Environment.GetEnvironmentVariable("BREAKPOINT_PORT");
+            return !string.IsNullOrEmpty(text) && int.TryParse(text, out port) && port > 1024 && port < 65536 ? port : DefaultPort;
+        }
 
         public static string LogPath
         {
-            get { return Path.Combine(Path.GetTempPath(), "breakpoint", "engine.log"); }
+            get
+            {
+                string name = Port == DefaultPort ? "engine.log" : "engine_" + Port + ".log";
+                return Path.Combine(Path.GetTempPath(), "breakpoint", name);
+            }
         }
 
         /// <summary>Newest blender.exe under Program Files, or BREAKPOINT_BLENDER.</summary>

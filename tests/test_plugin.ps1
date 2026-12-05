@@ -2,6 +2,8 @@
 # find Blender, start it hidden from the files next to the .gha, ping, quit.
 #   powershell -ExecutionPolicy Bypass -File tests\test_plugin.ps1   (run scripts\build.ps1 first)
 $ErrorActionPreference = "Stop"
+# Own engine port, so the tests never use (or stop) the engine of a running Rhino.
+if (-not $env:BREAKPOINT_PORT) { $env:BREAKPOINT_PORT = "28771" }
 $root = Split-Path $PSScriptRoot -Parent
 [void][Reflection.Assembly]::LoadFrom("C:\Program Files\Rhino 8\System\Newtonsoft.Json.dll")
 [void][Reflection.Assembly]::LoadFrom("$root\dist\Breakpoint\Breakpoint.gha")

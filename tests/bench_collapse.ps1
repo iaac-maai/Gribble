@@ -1,6 +1,8 @@
 # Measures how long the collapse simulation takes for different slab sizes.
 #   powershell -ExecutionPolicy Bypass -File tests\bench_collapse.ps1   (run scripts\build.ps1 first)
 $ErrorActionPreference = "Stop"
+# Own engine port, so the tests never use (or stop) the engine of a running Rhino.
+if (-not $env:BREAKPOINT_PORT) { $env:BREAKPOINT_PORT = "28771" }
 $root = Split-Path $PSScriptRoot -Parent
 [void][Reflection.Assembly]::LoadFrom("C:\Program Files\Rhino 8\System\Newtonsoft.Json.dll")
 [void][Reflection.Assembly]::LoadFrom("$root\dist\Breakpoint\Breakpoint.gha")
