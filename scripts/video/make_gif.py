@@ -1,6 +1,6 @@
 """Makes the README's preview GIF from the frames render_video.py --frames wrote.
 
-    .venv/Scripts/python scripts/video/make_gif.py <frames dir> media/video/breakpoint_preview.gif
+    .venv/Scripts/python scripts/video/make_gif.py <frames dir> media/video/termite_preview.gif
     .venv/Scripts/python scripts/video/make_gif.py <clip dir> out.gif all      (every frame: render_video.py --clip)
 
 Keeps the end of the heatmap orbit, the column flashing red, the collapse at real speed

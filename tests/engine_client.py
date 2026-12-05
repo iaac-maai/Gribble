@@ -13,12 +13,12 @@ ENGINE = os.path.join(ROOT, "src", "blender", "engine.py")
 
 
 def find_blender():
-    custom = os.environ.get("BREAKPOINT_BLENDER")
+    custom = os.environ.get("TERMITE_BLENDER")
     if custom:
         return custom
     found = glob.glob(r"C:\Program Files\Blender Foundation\Blender*\blender.exe")
     if not found:
-        raise SystemExit("Blender not found: set BREAKPOINT_BLENDER to blender.exe")
+        raise SystemExit("Blender not found: set TERMITE_BLENDER to blender.exe")
     return sorted(found)[-1]
 
 

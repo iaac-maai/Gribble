@@ -1,6 +1,6 @@
 using System;
 
-namespace Breakpoint.Structure
+namespace Termite.Structure
 {
     /// <summary>
     /// Symmetric positive-definite band matrix with in-place Cholesky (L L^T) solve.

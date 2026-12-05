@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
-using Breakpoint.Collapse;
-using Breakpoint.Structure;
+using Termite.Collapse;
+using Termite.Structure;
 
-namespace Breakpoint.Building
+namespace Termite.Building
 {
     public class BuildingModel
     {

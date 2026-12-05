@@ -3,19 +3,19 @@
 # A sound structure must stand still in the physics; failing ones must actually come down.
 $ErrorActionPreference = "Stop"
 # Own engine port, so the tests never use (or stop) the engine of a running Rhino.
-if (-not $env:BREAKPOINT_PORT) { $env:BREAKPOINT_PORT = "28771" }
+if (-not $env:TERMITE_PORT) { $env:TERMITE_PORT = "28771" }
 $root = Split-Path $PSScriptRoot -Parent
 [void][Reflection.Assembly]::LoadFrom("C:\Program Files\Rhino 8\System\Newtonsoft.Json.dll")
-[void][Reflection.Assembly]::LoadFrom("$root\dist\Breakpoint\Breakpoint.gha")
-$S = [Breakpoint.Structure.GrillageSolver]
-$Plan = [Breakpoint.Collapse.CollapsePlan]
-$E = [Breakpoint.Engine.BlenderEngine]
+[void][Reflection.Assembly]::LoadFrom("$root\dist\Termite\Termite.gha")
+$S = [Termite.Structure.GrillageSolver]
+$Plan = [Termite.Collapse.CollapsePlan]
+$E = [Termite.Engine.BlenderEngine]
 
 function Check($cond, $label) {
     if ($cond) { Write-Host "PASS  $label" } else { Write-Host "FAIL  $label"; exit 1 }
 }
 function New-Model($lx, $ly, $t, $count, $size, $height, $load) {
-    $m = New-Object Breakpoint.Structure.SlabModel
+    $m = New-Object Termite.Structure.SlabModel
     $m.Lx = $lx; $m.Ly = $ly; $m.Thickness = $t; $m.ColumnSize = $size
     $m.ColumnHeight = $height; $m.ImposedLoad = $load
     $m.PlaceColumns($count)

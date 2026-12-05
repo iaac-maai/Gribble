@@ -3,11 +3,11 @@ using System.Drawing;
 using Grasshopper;
 using Grasshopper.Kernel;
 
-namespace Breakpoint
+namespace Termite
 {
-    public class BreakpointInfo : GH_AssemblyInfo
+    public class TermiteInfo : GH_AssemblyInfo
     {
-        public override string Name { get { return "Breakpoint"; } }
+        public override string Name { get { return "Termite"; } }
         public override string Description
         {
             get { return "Structural heatmap and failure visualisation for slabs on columns."; }
@@ -18,12 +18,12 @@ namespace Breakpoint
         public override string Version { get { return "0.1.0"; } }
     }
 
-    /// <summary>Sets up the Breakpoint tab when Grasshopper loads.</summary>
-    public class BreakpointLoader : GH_AssemblyPriority
+    /// <summary>Sets up the Termite tab when Grasshopper loads.</summary>
+    public class TermiteLoader : GH_AssemblyPriority
     {
         public override GH_LoadingInstruction PriorityLoad()
         {
-            Instances.ComponentServer.AddCategorySymbolName("Breakpoint", 'B');
+            Instances.ComponentServer.AddCategorySymbolName("Termite", 'T');
             return GH_LoadingInstruction.Proceed;
         }
     }

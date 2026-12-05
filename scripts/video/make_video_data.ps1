@@ -6,20 +6,20 @@
 param([int]$Remove = 1, [string]$Out = "", [double]$Slab = 0.30, [double]$Column = 0.45, [double]$SpanX = 6.0,
       [int]$Storeys = 4)
 $ErrorActionPreference = "Stop"
-if (-not $env:BREAKPOINT_PORT) { $env:BREAKPOINT_PORT = "28771" }   # never the engine of a running Rhino
+if (-not $env:TERMITE_PORT) { $env:TERMITE_PORT = "28771" }   # never the engine of a running Rhino
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 if (-not $Out) { $Out = Join-Path $root "media\video\video_data.json" }
 [void][Reflection.Assembly]::LoadFrom("C:\Program Files\Rhino 8\System\Newtonsoft.Json.dll")
-[void][Reflection.Assembly]::LoadFrom("$root\dist\Breakpoint\Breakpoint.gha")
-$A = [Breakpoint.Building.BuildingAnalysis]
-$C = [Breakpoint.Building.BuildingCollapse]
-$Eng = [Breakpoint.Engine.BlenderEngine]
+[void][Reflection.Assembly]::LoadFrom("$root\dist\Termite\Termite.gha")
+$A = [Termite.Building.BuildingAnalysis]
+$C = [Termite.Building.BuildingCollapse]
+$Eng = [Termite.Engine.BlenderEngine]
 $J = [Newtonsoft.Json.Linq.JObject]
 
 function New-Model {
-    $spec = New-Object Breakpoint.Building.FrameSpec
+    $spec = New-Object Termite.Building.FrameSpec
     $spec.Slab = $Slab; $spec.Column = $Column; $spec.SpanX = $SpanX; $spec.Storeys = $Storeys
-    $m = [Breakpoint.Building.FrameGenerator]::Model($spec)
+    $m = [Termite.Building.FrameGenerator]::Model($spec)
     $m.SlabRebarPercent = 0.8
     return $m
 }

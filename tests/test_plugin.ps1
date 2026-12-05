@@ -1,13 +1,13 @@
-# Loads the compiled Breakpoint.gha outside Rhino and drives its engine code:
+# Loads the compiled Termite.gha outside Rhino and drives its engine code:
 # find Blender, start it hidden from the files next to the .gha, ping, quit.
 #   powershell -ExecutionPolicy Bypass -File tests\test_plugin.ps1   (run scripts\build.ps1 first)
 $ErrorActionPreference = "Stop"
 # Own engine port, so the tests never use (or stop) the engine of a running Rhino.
-if (-not $env:BREAKPOINT_PORT) { $env:BREAKPOINT_PORT = "28771" }
+if (-not $env:TERMITE_PORT) { $env:TERMITE_PORT = "28771" }
 $root = Split-Path $PSScriptRoot -Parent
 [void][Reflection.Assembly]::LoadFrom("C:\Program Files\Rhino 8\System\Newtonsoft.Json.dll")
-[void][Reflection.Assembly]::LoadFrom("$root\dist\Breakpoint\Breakpoint.gha")
-$E = [Breakpoint.Engine.BlenderEngine]
+[void][Reflection.Assembly]::LoadFrom("$root\dist\Termite\Termite.gha")
+$E = [Termite.Engine.BlenderEngine]
 
 function Check($cond, $label) {
     if ($cond) { Write-Host "PASS  $label" } else { Write-Host "FAIL  $label"; exit 1 }

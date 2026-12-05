@@ -1,10 +1,10 @@
 #! python3
 """Builds examples/building_demo.gh: a parametric building, analysed and breakable.
 
-Everything lives in Grasshopper: sliders -> Breakpoint Frame (the building) ->
-Breakpoint Building (heatmap and collapse). Nothing is modelled in Rhino.
+Everything lives in Grasshopper: sliders -> Termite Frame (the building) ->
+Termite Building (heatmap and collapse). Nothing is modelled in Rhino.
 
-Run inside Rhino 8 (the Breakpoint plugin must be installed):
+Run inside Rhino 8 (the Termite plugin must be installed):
   1. Open Rhino 8 and type  Grasshopper.
   2. In Rhino, type  _-RunPythonScript  and give the path of this file.
 The definition is saved next to this script and opened in Grasshopper.
@@ -29,10 +29,10 @@ BUILDING_ID = System.Guid("5d1e7b42-9c3a-4f6e-8b21-7a4c0e9d3f58")
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "building_demo.gh")
 
-# Breakpoint Frame inputs / outputs (see FrameComponent.cs)
+# Termite Frame inputs / outputs (see FrameComponent.cs)
 BAYS_X, BAYS_Y, SPAN_X, SPAN_Y, STOREYS, STOREY_H, COLUMN, SLAB, CORE = range(9)
 FRAME_BUILDING, FRAME_INFO = 0, 1
-# Breakpoint Building inputs / outputs (see BuildingComponent.cs)
+# Termite Building inputs / outputs (see BuildingComponent.cs)
 BUILDING, REMOVE, LOAD, CONCRETE, REBAR, COLLAPSE, SCRUB, LABELS, DETAIL, PLAY, BLENDER, LIVE = range(12)
 OUT_VERDICT = 5
 
@@ -76,14 +76,14 @@ def panel(doc, name, x, y, w, h, source):
 def component(guid, name):
     c = gh.Instances.ComponentServer.EmitObject(guid)
     if c is None:
-        raise Exception(name + " not found: install the Breakpoint plugin and restart Rhino.")
+        raise Exception(name + " not found: install the Termite plugin and restart Rhino.")
     return c
 
 
 def main():
     doc = GH_Document()
-    frame = place(doc, component(FRAME_ID, "Breakpoint Frame"), 400, 170)
-    building = place(doc, component(BUILDING_ID, "Breakpoint Building"), 1060, 230)
+    frame = place(doc, component(FRAME_ID, "Termite Frame"), 400, 170)
+    building = place(doc, component(BUILDING_ID, "Termite Building"), 1060, 230)
     frame.Hidden = True             # its grey Breps would hide the heatmap
 
     # The building: designed with sliders.

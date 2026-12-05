@@ -13,4 +13,4 @@ media/video/*.mp4
 media/video/*.mov
 media/video/video_data.json
 # ...except the explainer video, rendered by scripts/video/ (11 MB)
-!media/video/breakpoint_explainer.mp4
+!media/video/termite_explainer.mp4

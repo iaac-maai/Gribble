@@ -1,26 +1,26 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using Breakpoint.Building;
-using Breakpoint.Structure;
-using Breakpoint.Util;
+using Termite.Building;
+using Termite.Structure;
+using Termite.Util;
 using Grasshopper.Kernel;
 using Rhino;
 using Rhino.Geometry;
 
-namespace Breakpoint.Components
+namespace Termite.Components
 {
     /// <summary>
-    /// A parametric flat-slab frame, one solid per element, ready for Breakpoint Building.
+    /// A parametric flat-slab frame, one solid per element, ready for Termite Building.
     /// So a whole building can be designed and tested without modelling anything in Rhino.
     /// </summary>
     public class FrameComponent : GH_Component
     {
         public FrameComponent()
-            : base("Breakpoint Frame", "Frame",
+            : base("Termite Frame", "Frame",
                    "A parametric concrete building (columns, core walls, flat slabs), one solid per element. " +
-                   "Connect it to Breakpoint Building.",
-                   "Breakpoint", "Structure")
+                   "Connect it to Termite Building.",
+                   "Termite", "Structure")
         {
         }
 

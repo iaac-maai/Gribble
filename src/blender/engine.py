@@ -1,4 +1,4 @@
-"""Headless Breakpoint engine, started by the Grasshopper component.
+"""Headless Termite engine, started by the Grasshopper component.
 
     blender -b --factory-startup --python engine.py -- --port 28770 --parent-pid 1234 --log engine.log
 
@@ -14,8 +14,8 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bpy  # noqa: E402
-import breakpoint_engine as engine  # noqa: E402
-import breakpoint_engine.collapse  # noqa: E402,F401  (registers the "collapse" request)
+import termite_engine as engine  # noqa: E402
+import termite_engine.collapse  # noqa: E402,F401  (registers the "collapse" request)
 
 
 def parse_args():
@@ -63,9 +63,9 @@ def main():
 
     error = engine.start(args.port)
     if error:
-        print("Breakpoint engine:", error, flush=True)
+        print("Termite engine:", error, flush=True)
         sys.exit(1)
-    print("Breakpoint engine ready on port %d (Blender %s)" % (args.port, bpy.app.version_string), flush=True)
+    print("Termite engine ready on port %d (Blender %s)" % (args.port, bpy.app.version_string), flush=True)
 
     last_check = 0.0
     while not engine.state["quit"]:
@@ -74,10 +74,10 @@ def main():
         if time.time() - last_check > 2.0:
             last_check = time.time()
             if not parent_alive(args.parent_pid):
-                print("Breakpoint engine: Rhino closed, exiting", flush=True)
+                print("Termite engine: Rhino closed, exiting", flush=True)
                 break
     engine.stop()
-    print("Breakpoint engine stopped", flush=True)
+    print("Termite engine stopped", flush=True)
 
 
 main()

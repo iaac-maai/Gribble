@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using Breakpoint.Structure;
+using Termite.Structure;
 
-namespace Breakpoint.Building
+namespace Termite.Building
 {
     /// <summary>Parameters of a flat-slab concrete frame, in metres.</summary>
     public class FrameSpec

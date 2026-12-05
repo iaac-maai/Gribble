@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Breakpoint.Structure
+namespace Termite.Structure
 {
     public struct Point2
     {

@@ -1,7 +1,7 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 
-namespace Breakpoint.Util
+namespace Termite.Util
 {
     /// <summary>Icons drawn in code, so the plugin needs no image files.</summary>
     public static class Icons

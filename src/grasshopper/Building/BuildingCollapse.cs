@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Breakpoint.Collapse;
-using Breakpoint.Structure;
-using Breakpoint.Util;
+using Termite.Collapse;
+using Termite.Structure;
+using Termite.Util;
 using Newtonsoft.Json.Linq;
 
-namespace Breakpoint.Building
+namespace Termite.Building
 {
     /// <summary>
     /// Breakable model of a building for Blender. Every element still standing is

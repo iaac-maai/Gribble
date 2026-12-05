@@ -10,14 +10,14 @@
 
 ## Lifecycle of the engine
 
-1. The first time a Breakpoint component needs Blender, `BlenderEngine.EnsureRunning()`:
-   - finds `blender.exe` (newest version in Program Files, or `BREAKPOINT_BLENDER`),
-   - starts `blender -b --factory-startup --python blender/engine.py -- --port 28770 --parent-pid <Rhino> --log <temp>/breakpoint/engine.log` with no window,
+1. The first time a Termite component needs Blender, `BlenderEngine.EnsureRunning()`:
+   - finds `blender.exe` (newest version in Program Files, or `TERMITE_BLENDER`),
+   - starts `blender -b --factory-startup --python blender/engine.py -- --port 28770 --parent-pid <Rhino> --log <temp>/termite/engine.log` with no window,
    - waits until the engine answers `ping`, for up to 60 s.
 2. All components in the session share that engine.
 3. The engine exits on a `quit` request, or by itself when Rhino's process is gone, so no orphan Blender process is left behind.
 
-`--factory-startup` makes Blender ignore the user's own add-ons and preferences, so a broken add-on can't break Breakpoint.
+`--factory-startup` makes Blender ignore the user's own add-ons and preferences, so a broken add-on can't break Termite.
 
 ## Threading inside Blender
 
@@ -30,7 +30,7 @@ Blender's Python API (`bpy`) may only be used from Blender's main thread.
 New features are added as handlers:
 
 ```python
-from breakpoint_engine import handler
+from termite_engine import handler
 
 @handler("collapse")
 def collapse(msg):
@@ -39,7 +39,7 @@ def collapse(msg):
 
 ## Two components, one engine
 
-| | Breakpoint (slab) | Breakpoint Building |
+| | Termite Slab | Termite Building |
 |---|---|---|
 | Input | rectangle + column points | any solids |
 | Analysis | `GrillageSolver` | `BuildingAnalysis`: recognition, contacts, top-down load path, a grillage per plate, rounds |
@@ -56,8 +56,8 @@ Both send the same `collapse` request to the same Blender engine. `SimulationCac
 ## Source layout
 
 ```
-src/grasshopper/Info.cs                          plugin identity, Breakpoint tab
-src/grasshopper/Components/BreakpointComponent.cs the slab component: inputs, outputs, meshes
+src/grasshopper/Info.cs                          plugin identity, Termite tab
+src/grasshopper/Components/SlabComponent.cs the slab component: inputs, outputs, meshes
 src/grasshopper/Components/BuildingComponent.cs  the building component: solids in, oriented boxes, heatmap, labels
 src/grasshopper/Components/FrameComponent.cs     the frame component: parametric building as solids
 src/grasshopper/Building/FrameGenerator.cs       frame boxes from bays, spans, storeys, sizes
@@ -73,8 +73,8 @@ src/grasshopper/Collapse/SimulationCache.cs      background simulation, latest-o
 src/grasshopper/Engine/BlenderEngine.cs          start the hidden engine, send requests
 src/grasshopper/Util/                            heatmap colours, icons
 src/blender/engine.py                            headless main loop
-src/blender/breakpoint_engine/__init__.py        bridge core: server, queue, handlers
-src/blender/breakpoint_engine/collapse.py        collapse physics
+src/blender/termite_engine/__init__.py        bridge core: server, queue, handlers
+src/blender/termite_engine/collapse.py        collapse physics
 ```
 
 ## Blender pitfalls (found while building)

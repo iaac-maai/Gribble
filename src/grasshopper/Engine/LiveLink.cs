@@ -5,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 
-namespace Breakpoint.Engine
+namespace Termite.Engine
 {
     /// <summary>
     /// Link to the live viewer: a normal Blender window (blender/live.py) that mirrors
@@ -35,7 +35,7 @@ namespace Breakpoint.Engine
         private static int ReadPort()
         {
             int port;
-            string text = Environment.GetEnvironmentVariable("BREAKPOINT_LIVE_PORT");
+            string text = Environment.GetEnvironmentVariable("TERMITE_LIVE_PORT");
             return !string.IsNullOrEmpty(text) && int.TryParse(text, out port) && port > 1024 && port < 65536 ? port : DefaultPort;
         }
 
@@ -148,7 +148,7 @@ namespace Breakpoint.Engine
             {
                 string blender = BlenderEngine.FindBlender();
                 if (blender == null)
-                    return "Blender not found. Install Blender 4.2 or newer, or set BREAKPOINT_BLENDER.";
+                    return "Blender not found. Install Blender 4.2 or newer, or set TERMITE_BLENDER.";
                 string script = Path.Combine(Path.GetDirectoryName(BlenderEngine.EngineScript()), "live.py");
                 if (!File.Exists(script))
                     return "Live viewer files are missing: " + script;

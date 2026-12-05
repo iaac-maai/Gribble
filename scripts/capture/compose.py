@@ -134,8 +134,8 @@ def design(raw, out):
     box = bounds(s.meta, DESIGN_SLIDERS)
     frames, durations = [], []
     for i in range(s.n):
-        canvas = labelled(s.canvas(i, box, [s.note(i)]), "Grasshopper: Breakpoint Frame")
-        view = labelled(fit(s.viewport(i, aspect=1.0), height=canvas.height - 34), "Rhino: Breakpoint Building heatmap")
+        canvas = labelled(s.canvas(i, box, [s.note(i)]), "Grasshopper: Termite Frame")
+        view = labelled(fit(s.viewport(i, aspect=1.0), height=canvas.height - 34), "Rhino: Termite Building heatmap")
         frames.append(side(canvas, view))
         durations.append(1400 if i in (0, s.n - 1) else 700)
     save_gif(frames, durations, os.path.join(out, "rhino_design.gif"), 1100)
@@ -187,7 +187,7 @@ def slab(raw, out):
         hl = [note] if note in s.meta["layout"] else []
         if note == "Scrub":
             hl = ["Collapse", "Scrub"]
-        canvas = labelled(s.canvas(i, box, hl), "Grasshopper: Breakpoint (one slab)")
+        canvas = labelled(s.canvas(i, box, hl), "Grasshopper: Termite (one slab)")
         view = labelled(fit(s.viewport(i), height=canvas.height - 34), "Rhino: slab heatmap, then the collapse")
         frames.append(side(canvas, view))
         durations.append(110 if note == "Scrub" else 800)
@@ -212,9 +212,9 @@ def stills(raw, out):
         print("%-28s %dx%d" % (target, im.width, im.height))
     copy("building_canvas.png", "gh_building_definition.png", 2400)
     copy("slab_canvas.png", "gh_slab_definition.png", 2000)
-    copy("breakpoint_frame.png", "gh_frame_component.png")
-    copy("breakpoint_building.png", "gh_building_component.png")
-    copy("breakpoint_slab.png", "gh_slab_component.png")
+    copy("termite_frame.png", "gh_frame_component.png")
+    copy("termite_building.png", "gh_building_component.png")
+    copy("termite_slab.png", "gh_slab_component.png")
     copy("building_heatmap.png", "rhino_heatmap.png", 1600, 16 / 9.0)
     copy("slab_heatmap.png", "rhino_slab_heatmap.png", 1600, 16 / 9.0)
     copy("blender_live.png", "blender_live_window.png", 1600)

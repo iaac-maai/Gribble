@@ -1,7 +1,7 @@
 #! python3
-"""Builds examples/breakpoint_demo.gh: the Breakpoint component, fully wired.
+"""Builds examples/termite_demo.gh: the Termite Slab component, fully wired.
 
-Run inside Rhino 8 (the Breakpoint plugin must be installed):
+Run inside Rhino 8 (the Termite plugin must be installed):
   1. Open Rhino 8 and type  Grasshopper  (so Grasshopper is loaded).
   2. In Rhino, type  _-RunPythonScript  and give the path of this file.
 The definition is saved next to this script and opened in Grasshopper.
@@ -22,11 +22,11 @@ from Grasshopper.Kernel.Special import GH_BooleanToggle, GH_NumberSlider, GH_Pan
 from Grasshopper.Kernel.Types import GH_Curve
 from Grasshopper.GUI.Base import GH_SliderAccuracy
 
-BREAKPOINT_ID = System.Guid("8a2f6c1d-4e93-4b07-b5d8-1c7e3f90a6b2")
+TERMITE_ID = System.Guid("8a2f6c1d-4e93-4b07-b5d8-1c7e3f90a6b2")
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "breakpoint_demo.gh")
+OUT = os.path.join(HERE, "termite_demo.gh")
 
-# Breakpoint input / output indices (see BreakpointComponent.cs)
+# Termite Slab input / output indices (see SlabComponent.cs)
 OUTLINE, THICKNESS, COLUMNS, COUNT, SIZE, HEIGHT, LOAD, CONCRETE, REBAR, COLLAPSE, SCRUB = range(11)
 OUT_VERDICT = 6
 
@@ -58,9 +58,9 @@ def toggle(doc, name, value, x, y):
 
 
 def main():
-    proxy = gh.Instances.ComponentServer.EmitObject(BREAKPOINT_ID)
+    proxy = gh.Instances.ComponentServer.EmitObject(TERMITE_ID)
     if proxy is None:
-        raise Exception("Breakpoint component not found: install the plugin and restart Rhino.")
+        raise Exception("Termite Slab component not found: install the plugin and restart Rhino.")
 
     doc = GH_Document()
     comp = place(doc, proxy, 420, 200)

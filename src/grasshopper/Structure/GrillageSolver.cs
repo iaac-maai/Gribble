@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 
-namespace Breakpoint.Structure
+namespace Termite.Structure
 {
     /// <summary>
     /// Linear-elastic grillage analysis of a slab on columns, followed by simplified

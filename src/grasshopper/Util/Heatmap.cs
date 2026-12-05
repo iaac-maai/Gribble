@@ -1,7 +1,7 @@
 using System;
 using System.Drawing;
 
-namespace Breakpoint.Util
+namespace Termite.Util
 {
     /// <summary>Utilisation (1.0 = 100 % of capacity) to colour.</summary>
     public static class Heatmap

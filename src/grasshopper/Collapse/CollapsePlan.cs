@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using Breakpoint.Structure;
+using Termite.Structure;
 using Newtonsoft.Json.Linq;
 
-namespace Breakpoint.Collapse
+namespace Termite.Collapse
 {
     /// <summary>
     /// Turns analysis results into a breakable model for Blender: the slab is cut

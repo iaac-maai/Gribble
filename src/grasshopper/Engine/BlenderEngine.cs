@@ -8,25 +8,25 @@ using System.Threading;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
-namespace Breakpoint.Engine
+namespace Termite.Engine
 {
     /// <summary>
     /// Starts the hidden Blender engine on first use and talks to it over
     /// localhost: 4-byte big-endian length + UTF-8 JSON, both ways.
-    /// One engine is shared by every Breakpoint component in the Rhino session.
+    /// One engine is shared by every Termite component in the Rhino session.
     /// </summary>
     public static class BlenderEngine
     {
         public const int DefaultPort = 28770;
         private static Process _process;
 
-        /// <summary>28770, or BREAKPOINT_PORT: the tests use their own engine, never the one Rhino is using.</summary>
+        /// <summary>28770, or TERMITE_PORT: the tests use their own engine, never the one Rhino is using.</summary>
         public static readonly int Port = ReadPort();
 
         private static int ReadPort()
         {
             int port;
-            string text = Environment.GetEnvironmentVariable("BREAKPOINT_PORT");
+            string text = Environment.GetEnvironmentVariable("TERMITE_PORT");
             return !string.IsNullOrEmpty(text) && int.TryParse(text, out port) && port > 1024 && port < 65536 ? port : DefaultPort;
         }
 
@@ -35,14 +35,14 @@ namespace Breakpoint.Engine
             get
             {
                 string name = Port == DefaultPort ? "engine.log" : "engine_" + Port + ".log";
-                return Path.Combine(Path.GetTempPath(), "breakpoint", name);
+                return Path.Combine(Path.GetTempPath(), "termite", name);
             }
         }
 
-        /// <summary>Newest blender.exe under Program Files, or BREAKPOINT_BLENDER.</summary>
+        /// <summary>Newest blender.exe under Program Files, or TERMITE_BLENDER.</summary>
         public static string FindBlender()
         {
-            string custom = Environment.GetEnvironmentVariable("BREAKPOINT_BLENDER");
+            string custom = Environment.GetEnvironmentVariable("TERMITE_BLENDER");
             if (!string.IsNullOrEmpty(custom) && File.Exists(custom))
                 return custom;
 
@@ -71,7 +71,7 @@ namespace Breakpoint.Engine
             return best;
         }
 
-        /// <summary>blender/engine.py, shipped next to Breakpoint.gha.</summary>
+        /// <summary>blender/engine.py, shipped next to Termite.gha.</summary>
         public static string EngineScript()
         {
             string dir = Path.GetDirectoryName(typeof(BlenderEngine).Assembly.Location);
@@ -115,11 +115,11 @@ namespace Breakpoint.Engine
             string blender = FindBlender();
             if (blender == null)
                 return "Blender not found. Install Blender 4.2 or newer from blender.org, " +
-                       "or set the BREAKPOINT_BLENDER environment variable to blender.exe.";
+                       "or set the TERMITE_BLENDER environment variable to blender.exe.";
             string script = EngineScript();
             if (!File.Exists(script))
                 return "Engine files are missing: " + script +
-                       ". Copy the whole Breakpoint folder into Grasshopper's Libraries folder.";
+                       ". Copy the whole Termite folder into Grasshopper's Libraries folder.";
 
             Directory.CreateDirectory(Path.GetDirectoryName(LogPath));
             ProcessStartInfo info = new ProcessStartInfo(blender, string.Format(

@@ -1,7 +1,7 @@
-"""Renders the Breakpoint explainer video from make_video_data.ps1's data.
+"""Renders the Termite explainer video from make_video_data.ps1's data.
 
     blender -b --factory-startup --python scripts/video/render_video.py -- \
-        --data media/video/video_data.json --out media/video/breakpoint_explainer.mp4 [--frames DIR] [--preview]
+        --data media/video/video_data.json --out media/video/termite_explainer.mp4 [--frames DIR] [--preview]
 
 Story (every number comes from the plugin's analysis and Blender's physics):
   title -> heatmap (orbit) -> demolition (a column flashes red, disappears, the slab
@@ -271,7 +271,7 @@ def edit(data, t, out, preview):
 
     # Title.
     card(strips, "TitleCard", 1, TITLE)
-    text(strips, "Title", "BREAKPOINT", 1, TITLE, size=130, y=0.6, box=False, bold=True, anchor_y="CENTER")
+    text(strips, "Title", "TERMITE", 1, TITLE, size=130, y=0.6, box=False, bold=True, anchor_y="CENTER")
     text(strips, "Sub", "See where your building is stressed, and watch it fail", 1, TITLE, size=40, y=0.42,
          box=False, anchor_y="CENTER", color=(0.85, 0.9, 1, 1))
     text(strips, "Names", "Jerome Eid  ·  Soumyajyoti Datta  ·  IAAC Computational Design 2026", 1, TITLE, size=26,
@@ -291,7 +291,7 @@ def edit(data, t, out, preview):
     heat, demo, gone, fall, fe, wreck, end = (t[k] for k in ("heat", "demo", "gone", "fall", "fall_end", "wreck", "end"))
     third = (demo - heat) // 3
     chapter("Ch1", "1  HEATMAP", heat, demo)
-    cap("H1", "Breakpoint Building recognises every solid by its proportions: %d columns, %d walls, %d slabs."
+    cap("H1", "Termite Building recognises every solid by its proportions: %d columns, %d walls, %d slabs."
         % (f["columns"], f["walls"], f["slabs"]), heat, heat + third)
     cap("H2", "It follows the load from the roof down to the ground, and checks every element "
         "(Eurocode 2: bending, punching, crushing, buckling).", heat + third, heat + 2 * third)
@@ -349,8 +349,8 @@ def edit(data, t, out, preview):
     # End card.
     s_end = s_card + CARD
     card(strips, "EndCard", s_end, END)
-    text(strips, "End1", "BREAKPOINT", s_end, END, size=90, y=0.58, box=False, bold=True, anchor_y="CENTER")
-    text(strips, "End2", "github.com/iaac-maai/Breakpoint", s_end, END, size=36, y=0.42, box=False, anchor_y="CENTER",
+    text(strips, "End1", "TERMITE", s_end, END, size=90, y=0.58, box=False, bold=True, anchor_y="CENTER")
+    text(strips, "End2", "github.com/iaac-maai/Termite", s_end, END, size=36, y=0.42, box=False, anchor_y="CENTER",
          color=(0.6, 0.8, 1, 1))
     text(strips, "End3", "Jerome Eid  ·  Soumyajyoti Datta", s_end, END, size=28, y=0.3, box=False, anchor_y="CENTER",
          color=(0.75, 0.77, 0.82, 1))

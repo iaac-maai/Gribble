@@ -2,10 +2,10 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
-using Breakpoint.Engine;
+using Termite.Engine;
 using Newtonsoft.Json.Linq;
 
-namespace Breakpoint.Collapse
+namespace Termite.Collapse
 {
     /// <summary>
     /// Saves a collapse as a .blend file (motion as keyframes, heatmap colours, camera)
@@ -17,7 +17,7 @@ namespace Breakpoint.Collapse
         {
             get
             {
-                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Breakpoint");
+                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Termite");
             }
         }
 

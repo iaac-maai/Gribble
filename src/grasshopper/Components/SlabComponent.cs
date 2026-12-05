@@ -1,22 +1,22 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using Breakpoint.Collapse;
-using Breakpoint.Structure;
-using Breakpoint.Util;
+using Termite.Collapse;
+using Termite.Structure;
+using Termite.Util;
 using Grasshopper.Kernel;
 using Newtonsoft.Json.Linq;
 using Rhino;
 using Rhino.Geometry;
 
-namespace Breakpoint.Components
+namespace Termite.Components
 {
     /// <summary>
     /// Structural heatmap of a slab on columns, and an animated collapse when it is
     /// overloaded. The analysis runs in Grasshopper; the collapse is simulated by a
     /// hidden Blender, which is only started when Collapse is switched on.
     /// </summary>
-    public class BreakpointComponent : GH_Component
+    public class SlabComponent : GH_Component
     {
         private const double CollapseSeconds = 4.0;
         private const int CollapseSamples = 72;
@@ -24,11 +24,11 @@ namespace Breakpoint.Components
         // Collapses are simulated in Blender on a background thread, so Rhino never freezes.
         private readonly SimulationCache _simulations;
 
-        public BreakpointComponent()
-            : base("Breakpoint", "Breakpoint",
+        public SlabComponent()
+            : base("Termite Slab", "Slab",
                    "Heatmap of how hard a concrete slab and its columns are working, " +
                    "and an animated collapse when they are overloaded.",
-                   "Breakpoint", "Structure")
+                   "Termite", "Structure")
         {
             _simulations = new SimulationCache(() => RhinoApp.InvokeOnUiThread(new Action(Refresh)));
         }

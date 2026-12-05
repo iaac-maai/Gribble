@@ -5,13 +5,13 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
 Add-Type -AssemblyName System.Drawing
 [void][Reflection.Assembly]::LoadFrom("C:\Program Files\Rhino 8\System\Newtonsoft.Json.dll")
-[void][Reflection.Assembly]::LoadFrom("$root\dist\Breakpoint\Breakpoint.gha")
+[void][Reflection.Assembly]::LoadFrom("$root\dist\Termite\Termite.gha")
 
 function Draw($name, $lx, $ly, $t, $count, $size, $load) {
-    $m = New-Object Breakpoint.Structure.SlabModel
+    $m = New-Object Termite.Structure.SlabModel
     $m.Lx = $lx; $m.Ly = $ly; $m.Thickness = $t; $m.ColumnSize = $size; $m.ImposedLoad = $load
     $m.PlaceColumns($count)
-    $r = [Breakpoint.Structure.GrillageSolver]::Solve($m)
+    $r = [Termite.Structure.GrillageSolver]::Solve($m)
     $px = 60; $w = [int]($lx * $px) + 40; $h = [int]($ly * $px) + 70
     $bmp = New-Object Drawing.Bitmap $w, $h
     $g = [Drawing.Graphics]::FromImage($bmp)
@@ -19,14 +19,14 @@ function Draw($name, $lx, $ly, $t, $count, $size, $load) {
     for ($j = 0; $j -lt $r.Ny; $j++) {
         for ($i = 0; $i -lt $r.Nx; $i++) {
             $u = ($r.Util[$r.Node($i,$j)] + $r.Util[$r.Node($i+1,$j)] + $r.Util[$r.Node($i,$j+1)] + $r.Util[$r.Node($i+1,$j+1)]) / 4
-            $b = New-Object Drawing.SolidBrush ([Breakpoint.Util.Heatmap]::Of($u))
+            $b = New-Object Drawing.SolidBrush ([Termite.Util.Heatmap]::Of($u))
             $x0 = 20 + $r.Xs[$i] * $px; $y0 = 20 + ($ly - $r.Ys[$j+1]) * $px
             $g.FillRectangle($b, [float]$x0, [float]$y0, [float](($r.Xs[$i+1]-$r.Xs[$i]) * $px + 1), [float](($r.Ys[$j+1]-$r.Ys[$j]) * $px + 1))
             $b.Dispose()
         }
     }
     foreach ($c in $r.Columns) {
-        $b = New-Object Drawing.SolidBrush ([Breakpoint.Util.Heatmap]::Of($c.Util))
+        $b = New-Object Drawing.SolidBrush ([Termite.Util.Heatmap]::Of($c.Util))
         $s = $size * $px
         $g.FillRectangle($b, [float](20 + $c.X * $px - $s/2), [float](20 + ($ly - $c.Y) * $px - $s/2), [float]$s, [float]$s)
         $g.DrawRectangle([Drawing.Pens]::Black, [float](20 + $c.X * $px - $s/2), [float](20 + ($ly - $c.Y) * $px - $s/2), [float]$s, [float]$s)

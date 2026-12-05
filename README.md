@@ -1,8 +1,8 @@
-# Breakpoint
+# Termite
 
 **See where your structure is stressed, and watch it fail.**
 
-Breakpoint is a set of Grasshopper components for early-stage structural design in concrete. They colour every element of a building by how hard it is working (a **heatmap**). Take a column out, or make something too thin, and they **simulate the collapse**: slabs crack and punch through, columns crush and buckle, and the building comes down, in the Rhino viewport and, live, in Blender.
+Termite is a set of Grasshopper components for early-stage structural design in concrete. They colour every element of a building by how hard it is working (a **heatmap**). Take a column out, or make something too thin, and they **simulate the collapse**: slabs crack and punch through, columns crush and buckle, and the building comes down, in the Rhino viewport and, live, in Blender.
 
 ![Rhino and Blender in sync: the collapse is scrubbed in Grasshopper and the Live Blender window follows frame by frame](media/readme/live_sync.gif)
 
@@ -10,7 +10,7 @@ Breakpoint is a set of Grasshopper components for early-stage structural design 
 
 > IAAC Computational Design hackathon · **Jerome Eid** and **Soumyajyoti Datta** · final presentation 9 December 2026
 
-**[▶ Watch the explainer video (69 s)](media/video/breakpoint_explainer.mp4)**: heatmap, demolition, collapse and the Blender link, with captions.
+**[▶ Watch the explainer video (69 s)](media/video/termite_explainer.mp4)**: heatmap, demolition, collapse and the Blender link, with captions.
 
 ---
 
@@ -18,7 +18,7 @@ Breakpoint is a set of Grasshopper components for early-stage structural design 
 
 ### 1 · Design the building with sliders
 
-**Breakpoint Frame** builds a concrete frame from sliders. **Breakpoint Building** analyses it in about 0.2 s and colours it. Add storeys, thin the slab, slim the columns or lengthen the spans, and the heatmap follows as you drag.
+**Termite Frame** builds a concrete frame from sliders. **Termite Building** analyses it in about 0.2 s and colours it. Add storeys, thin the slab, slim the columns or lengthen the spans, and the heatmap follows as you drag.
 
 ![Grasshopper sliders on the left drive the building; the Rhino heatmap on the right updates as storeys, slab, columns and spans change](media/readme/rhino_design.gif)
 
@@ -45,21 +45,21 @@ Switch **Collapse** on and drag **Scrub** (or switch **Play** on). Grasshopper d
 
 ## The Grasshopper definition
 
-The demo, wired exactly as in [examples/building_demo.gh](examples/building_demo.gh): **design sliders → Breakpoint Frame → Breakpoint Building → Verdict**, with the test inputs (Remove, Load, Rebar, Collapse, Scrub, Play, Open in Blender, Live Blender) on the right.
+The demo, wired exactly as in [examples/building_demo.gh](examples/building_demo.gh): **design sliders → Termite Frame → Termite Building → Verdict**, with the test inputs (Remove, Load, Rebar, Collapse, Scrub, Play, Open in Blender, Live Blender) on the right.
 
-![The Grasshopper definition: design sliders feed Breakpoint Frame, whose Building output feeds Breakpoint Building, with the test sliders and toggles and the Verdict panel](media/readme/gh_building_definition.png)
+![The Grasshopper definition: design sliders feed Termite Frame, whose Building output feeds Termite Building, with the test sliders and toggles and the Verdict panel](media/readme/gh_building_definition.png)
 
 ### The three components
 
-All three are in the **Breakpoint** tab.
+All three are in the **Termite** tab.
 
-| ![Breakpoint Frame component](media/readme/gh_frame_component.png) | ![Breakpoint Building component](media/readme/gh_building_component.png) | ![Breakpoint slab component](media/readme/gh_slab_component.png) |
+| ![Termite Frame component](media/readme/gh_frame_component.png) | ![Termite Building component](media/readme/gh_building_component.png) | ![Termite slab component](media/readme/gh_slab_component.png) |
 |:---:|:---:|:---:|
-| **Breakpoint Frame** | **Breakpoint Building** | **Breakpoint** (slab) |
+| **Termite Frame** | **Termite Building** | **Termite Slab** |
 | A parametric concrete building: bays, spans, storeys, column and slab sizes, core walls. No Rhino modelling needed. | **Any building made of solids.** Recognises columns, walls, slabs, beams and blocks, follows the load to the ground, removes elements, simulates the collapse. | One rectangular slab on columns, with a detailed slab heatmap, deflection and every check spelled out. |
 
 <details>
-<summary><b>Breakpoint Building: inputs and outputs</b></summary>
+<summary><b>Termite Building: inputs and outputs</b></summary>
 
 | Input | Default | Meaning |
 |---|---|---|
@@ -73,7 +73,7 @@ All three are in the **Breakpoint** tab.
 | **Labels** | True | Show element numbers in the viewport |
 | **Detail** | 200 | Most pieces in the collapse: 100 fast, 200 default, 500 slow |
 | **Play** | False | Plays the collapse by itself in the Rhino viewport, in real time and in a loop |
-| **Open in Blender** | False | Saves the collapse as a `.blend` in `Documents\Breakpoint` and opens it in Blender (about 15 s) |
+| **Open in Blender** | False | Saves the collapse as a `.blend` in `Documents\Termite` and opens it in Blender (about 15 s) |
 | **Live Blender** | False | Opens a Blender window that mirrors Grasshopper live: the coloured building, every change, and the collapse in sync with Scrub and Play |
 
 | Output | Meaning |
@@ -89,7 +89,7 @@ All three are in the **Breakpoint** tab.
 </details>
 
 <details>
-<summary><b>Breakpoint Frame: inputs and outputs</b></summary>
+<summary><b>Termite Frame: inputs and outputs</b></summary>
 
 | Input | Default | Meaning |
 |---|---|---|
@@ -134,7 +134,7 @@ Four ways to bring the same building down. Each one was analysed by the plugin a
 
 ---
 
-## One slab: the Breakpoint component
+## One slab: the Termite Slab component
 
 The original component: one slab on columns, with every check spelled out. Thin the slab and it goes red, then purple. Switch Collapse on and it breaks into pieces.
 
@@ -143,7 +143,7 @@ The original component: one slab on columns, with every check spelled out. Thin 
 ![The slab demo definition in Grasshopper](media/readme/gh_slab_definition.png)
 
 <details>
-<summary><b>Breakpoint (slab): inputs and outputs</b></summary>
+<summary><b>Termite Slab: inputs and outputs</b></summary>
 
 | Input | Default | Meaning |
 |---|---|---|
@@ -169,7 +169,7 @@ Outputs: **Slab** and **Columns** (coloured meshes), **Pieces** (the broken stru
 ```mermaid
 flowchart LR
     subgraph GH["Rhino 8 + Grasshopper · C# plugin"]
-        F["Breakpoint Frame<br/>parametric building"] --> B["Breakpoint Building<br/>recognise · load path · EC2 checks"]
+        F["Termite Frame<br/>parametric building"] --> B["Termite Building<br/>recognise · load path · EC2 checks"]
         S["Your own solids"] --> B
         B --> H["Heatmap + Verdict<br/>about 0.2 s"]
         B --> P["Collapse plan<br/>pieces · joints · break times"]
@@ -248,10 +248,10 @@ Full list and assumptions: [docs/structural-method.md](docs/structural-method.md
 
 ## Install
 
-1. Copy the `Breakpoint` folder (`Breakpoint.gha` plus the `blender` folder) into `%APPDATA%\Grasshopper\Libraries\`, or run `scripts\build.ps1 -Install`.
-2. For the collapse, install [Blender](https://www.blender.org/download/) 4.2 or newer. Breakpoint finds it in `C:\Program Files\Blender Foundation\`. For another location, set the environment variable `BREAKPOINT_BLENDER` to the full path of `blender.exe`.
-3. Restart Rhino and open Grasshopper. The components are in the **Breakpoint** tab.
-4. Open [examples/building_demo.gh](examples/building_demo.gh) (the building) or [examples/breakpoint_demo.gh](examples/breakpoint_demo.gh) (one slab). To rebuild them, run [examples/build_building_demo.py](examples/build_building_demo.py) or [examples/build_demo_gh.py](examples/build_demo_gh.py) in Rhino with `_-RunPythonScript`.
+1. Copy the `Termite` folder (`Termite.gha` plus the `blender` folder) into `%APPDATA%\Grasshopper\Libraries\`, or run `scripts\build.ps1 -Install`.
+2. For the collapse, install [Blender](https://www.blender.org/download/) 4.2 or newer. Termite finds it in `C:\Program Files\Blender Foundation\`. For another location, set the environment variable `TERMITE_BLENDER` to the full path of `blender.exe`.
+3. Restart Rhino and open Grasshopper. The components are in the **Termite** tab.
+4. Open [examples/building_demo.gh](examples/building_demo.gh) (the building) or [examples/termite_demo.gh](examples/termite_demo.gh) (one slab). To rebuild them, run [examples/build_building_demo.py](examples/build_building_demo.py) or [examples/build_demo_gh.py](examples/build_demo_gh.py) in Rhino with `_-RunPythonScript`.
 
 ## Build and test
 
@@ -267,7 +267,7 @@ powershell -ExecutionPolicy Bypass -File tests\draw_heatmaps.ps1      # heatmap 
 
 ```
 powershell -ExecutionPolicy Bypass -File scripts\capture\capture_all.ps1   # opens Rhino + Blender for ~6 min: Grasshopper canvas, Rhino viewport, Live Blender
-.venv\Scripts\python scripts\capture\compose.py %TEMP%\breakpoint_capture media\readme %TEMP%\bp_ui
+.venv\Scripts\python scripts\capture\compose.py %TEMP%\termite_capture media\readme %TEMP%\bp_ui
 powershell -ExecutionPolicy Bypass -File scripts\video\make_gallery.ps1    # the failure gallery, simulated in Blender
 ```
 
@@ -277,8 +277,8 @@ powershell -ExecutionPolicy Bypass -File scripts\video\make_gallery.ps1    # the
 
 ```
 powershell -ExecutionPolicy Bypass -File scripts\video\make_video_data.ps1   # analysis + physics -> media\video\video_data.json
-blender -b --factory-startup --python scripts\video\render_video.py -- --data media\video\video_data.json --out media\video\breakpoint_explainer.mp4 --frames %TEMP%\bp_frames
-.venv\Scripts\python scripts\video\make_gif.py %TEMP%\bp_frames media\video\breakpoint_preview.gif
+blender -b --factory-startup --python scripts\video\render_video.py -- --data media\video\video_data.json --out media\video\termite_explainer.mp4 --frames %TEMP%\bp_frames
+.venv\Scripts\python scripts\video\make_gif.py %TEMP%\bp_frames media\video\termite_preview.gif
 ```
 
 ## Repository
@@ -304,7 +304,7 @@ scripts/                      build and install; capture/ and video/ make the pi
 | Presentation | [docs/presentation/](docs/presentation/) |
 | GitHub repo | this repository |
 | Documentation | this README and [docs/](docs/) |
-| Video | [explainer](media/video/breakpoint_explainer.mp4) (heatmap, demolition, collapse); the tool in use: the recordings on this page, and [media/video/](media/video/) |
+| Video | [explainer](media/video/termite_explainer.mp4) (heatmap, demolition, collapse); the tool in use: the recordings on this page, and [media/video/](media/video/) |
 
 ## Team
 

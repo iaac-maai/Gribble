@@ -247,7 +247,7 @@ def place_window(hwnd, x, y, w, h):
     user32.SetWindowPos(ctypes.c_void_p(hwnd), ctypes.c_void_p(0), x, y, w, h, 0x0040)    # size it, show
 
 
-LIVE_PORT = int(os.environ.get("BREAKPOINT_LIVE_PORT", "28780"))
+LIVE_PORT = int(os.environ.get("TERMITE_LIVE_PORT", "28780"))
 
 
 def live_request(msg, timeout=30):
@@ -330,7 +330,7 @@ LABELS, B_PLAY, B_LIVE = 7, 9, 11
 def building_intro(view):
     runpy.run_path(os.path.join(ROOT, "examples", "build_building_demo.py"), run_name="__main__")
     settle(1)
-    frame, building = component("Breakpoint Frame"), component("Breakpoint Building")
+    frame, building = component("Termite Frame"), component("Termite Building")
     frame.Hidden = True                      # show only the heatmap, not the grey Breps
     set_input(building, LABELS, GH_Boolean(False))
     bb = geometry_box(frame.Params.Output[0])
@@ -369,7 +369,7 @@ def building_design(view, region):
 
 @part("building: remove a column")
 def building_remove(view, region):
-    building = component("Breakpoint Building")
+    building = component("Termite Building")
     set_input(building, LABELS, GH_Boolean(True))
     s = Sequence("remove", region, view)
     s.shot("labels")
@@ -382,7 +382,7 @@ def building_remove(view, region):
 
 @part("building: collapse in Rhino")
 def building_collapse(view, region):
-    building = component("Breakpoint Building")
+    building = component("Termite Building")
     set_slider(REMOVE, 1)
     set_slider(SCRUB_NICK, 0.0)
     set_toggle("Collapse", True)
@@ -395,7 +395,7 @@ def building_collapse(view, region):
 
 @part("building: live Blender")
 def building_live(view, region):
-    building = component("Breakpoint Building")
+    building = component("Termite Building")
     started = System.DateTime.Now.AddSeconds(-2)
     set_slider(SCRUB_NICK, 0.0)
     set_toggle("Live Blender", True)
@@ -432,7 +432,7 @@ def building_live(view, region):
 
 @part("building: open in Blender")
 def building_open(view, region):
-    folder = os.path.join(os.path.expanduser("~"), "Documents", "Breakpoint")
+    folder = os.path.join(os.path.expanduser("~"), "Documents", "Termite")
     before = set(os.listdir(folder)) if os.path.isdir(folder) else set()
     started = System.DateTime.Now.AddSeconds(-2)
     set_toggle("Open in Blender", True)
@@ -463,11 +463,11 @@ def building_open(view, region):
 def slab(view):
     runpy.run_path(os.path.join(ROOT, "examples", "build_demo_gh.py"), run_name="__main__")
     settle(1)
-    comp = component("Breakpoint")
+    comp = component("Termite Slab")
     region = canvas_region()
     save_canvas(os.path.join(RAW, "slab_canvas.png"), region, 2.0)
     b = comp.Attributes.Bounds
-    save_canvas(os.path.join(RAW, "breakpoint_slab.png"), sd.RectangleF(b.X - 40, b.Y - 25, b.Width + 80, b.Height + 50), 3.0)
+    save_canvas(os.path.join(RAW, "termite_slab.png"), sd.RectangleF(b.X - 40, b.Y - 25, b.Width + 80, b.Height + 50), 3.0)
     import Rhino.Geometry as rg
     bb = rg.BoundingBox.Empty
     for i in (0, 1):
