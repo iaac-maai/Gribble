@@ -14,6 +14,7 @@ as a 3x4 matrix (from its original position), exactly like Grasshopper expects.
 """
 
 import math
+import os
 import time
 
 import bpy
@@ -50,6 +51,11 @@ def _reset(scene):
     if scene.rigidbody_world is not None:
         with bpy.context.temp_override(scene=scene, view_layer=bpy.context.view_layer):
             bpy.ops.rigidbody.world_remove()
+    # Left over from an export: keyframes, colours, camera and sun.
+    for block in (bpy.data.actions, bpy.data.materials, bpy.data.cameras, bpy.data.lights):
+        for item in list(block):
+            if item.users == 0 and item.name.startswith("BP_"):
+                block.remove(item)
     if col.name not in scene.collection.children:
         scene.collection.children.link(col)
     return col
@@ -175,11 +181,17 @@ def collapse(msg):
     samples = max(2, min(int(msg.get("samples", 72)), end))
     sample_frames = sorted({1 + round(k * (end - 1) / (samples - 1)) for k in range(samples)})
 
+    export = msg.get("export")
+    record = [] if export else None     # every frame, for the .blend file
+
     scene.frame_set(1)
     start_inv = [p.matrix_world.inverted() for p in pieces]
     frames, times = [], []
     for f in range(1, end + 1):
         scene.frame_set(f)
+        if record is not None:
+            depsgraph = bpy.context.evaluated_depsgraph_get()
+            record.append([obj.evaluated_get(depsgraph).matrix_world.copy() for obj in pieces])
         if f not in sample_frames:
             continue
         depsgraph = bpy.context.evaluated_depsgraph_get()
@@ -190,5 +202,131 @@ def collapse(msg):
         frames.append(row)
         times.append(round((f - 1) / FPS, 4))
 
-    return {"ok": True, "count": len(pieces), "frames": frames, "times": times,
-            "ms": (time.perf_counter() - t0) * 1000.0}
+    reply = {"ok": True, "count": len(pieces), "frames": frames, "times": times}
+    if export:
+        _save_blend(scene, col, pieces, ground, msg, record, end, export)
+        reply["file"] = export
+    reply["ms"] = (time.perf_counter() - t0) * 1000.0
+    return reply
+
+
+# ---------------------------------------------------------------- export to a .blend
+
+def _srgb_to_linear(c):
+    c = c / 255.0
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def _material(rgb, cache):
+    key = tuple(int(v) for v in rgb)
+    if key not in cache:
+        mat = bpy.data.materials.new("BP_%02x%02x%02x" % key)
+        colour = tuple(_srgb_to_linear(v) for v in key) + (1.0,)
+        mat.diffuse_color = colour                      # solid viewport
+        if hasattr(mat, "use_nodes") and not mat.use_nodes:
+            mat.use_nodes = True
+        bsdf = mat.node_tree.nodes.get("Principled BSDF") if mat.node_tree else None
+        if bsdf is not None:
+            bsdf.inputs["Base Color"].default_value = colour
+            bsdf.inputs["Roughness"].default_value = 0.85
+        cache[key] = mat
+    return cache[key]
+
+
+def _fcurves(obj):
+    """F-curve collection of a new action on obj (Blender 4.4+ slotted actions, or the old API)."""
+    action = bpy.data.actions.new("BP_" + obj.name)
+    anim = obj.animation_data_create()
+    anim.action = action
+    try:
+        from bpy_extras import anim_utils
+        slot = anim.action_slot or action.slots.new(id_type="OBJECT", name=obj.name)
+        anim.action_slot = slot
+        return anim_utils.action_ensure_channelbag_for_slot(action, slot).fcurves
+    except (ImportError, AttributeError):
+        return action.fcurves
+
+
+def _animate(obj, channels):
+    """Keyframe every frame in bulk: one call per curve instead of one per key (5-10x faster)."""
+    try:
+        curves = _fcurves(obj)
+        for path, values, size in channels:
+            for k in range(size):
+                fc = curves.new(path, index=k)
+                fc.keyframe_points.add(len(values))
+                co = [0.0] * (2 * len(values))
+                for f, v in enumerate(values):
+                    co[2 * f], co[2 * f + 1] = f + 1, v[k]
+                fc.keyframe_points.foreach_set("co", co)
+                for kp in fc.keyframe_points:
+                    kp.interpolation = "LINEAR"
+                fc.update()
+    except Exception:
+        # Fallback, any Blender version: one key at a time.
+        if obj.animation_data is not None:
+            obj.animation_data.action = None
+        for path, values, size in channels:
+            for f, v in enumerate(values):
+                setattr(obj, path, v)
+                obj.keyframe_insert(data_path=path, frame=f + 1)
+
+
+def _save_blend(scene, col, pieces, ground, msg, record, end, path):
+    """Freeze the simulation into keyframes and save it, ready to play and render.
+
+    Physics is removed first (joints, then rigid bodies, then the world: the same
+    order as _reset, or Blender crashes), so the file plays the recorded motion
+    exactly instead of re-simulating it.
+    """
+    view_layer = bpy.context.view_layer
+    for obj in [o for o in col.objects if o.type == "EMPTY"]:
+        bpy.data.objects.remove(obj, do_unlink=True)
+    for obj in pieces + [ground]:
+        if obj.rigid_body is not None:
+            with bpy.context.temp_override(scene=scene, view_layer=view_layer, object=obj,
+                                           active_object=obj, selected_objects=[obj]):
+                bpy.ops.rigidbody.object_remove()
+    if scene.rigidbody_world is not None:
+        with bpy.context.temp_override(scene=scene, view_layer=view_layer):
+            bpy.ops.rigidbody.world_remove()
+
+    for i, obj in enumerate(pieces):
+        obj.rotation_mode = "QUATERNION"
+        locs, quats = [], []
+        for matrices in record:
+            loc, rot, _ = matrices[i].decompose()
+            if quats and rot.dot(quats[-1]) < 0:
+                rot.negate()            # keep quaternions continuous, or the piece spins between frames
+            locs.append(loc)
+            quats.append(rot)
+        obj.location, obj.rotation_quaternion = locs[0], quats[0]
+        _animate(obj, (("location", locs, 3), ("rotation_quaternion", quats, 4)))
+
+    # Heatmap colours, a grey ground.
+    cache = {}
+    for obj, p in zip(pieces, msg["pieces"]):
+        obj.data.materials.append(_material(p.get("color", (180, 180, 180)), cache))
+    ground.data.materials.append(_material((120, 120, 120), cache))
+
+    # Camera at a three-quarter view of the whole building, and a sun.
+    lo = Vector((min(o.location.x for o in pieces), min(o.location.y for o in pieces), min(o.location.z for o in pieces)))
+    hi = Vector((max(o.location.x for o in pieces), max(o.location.y for o in pieces), max(o.location.z for o in pieces)))
+    centre, size = (lo + hi) / 2, max((hi - lo).length, 5.0)
+    cam = bpy.data.objects.new("BP_Camera", bpy.data.cameras.new("BP_Camera"))
+    target = centre - Vector((0.0, 0.0, 0.15 * size))     # a little low: the debris ends on the ground
+    cam.location = centre + Vector((1.15, -1.65, 0.95)) * size
+    cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+    col.objects.link(cam)
+    scene.camera = cam
+    sun = bpy.data.objects.new("BP_Sun", bpy.data.lights.new("BP_Sun", "SUN"))
+    sun.data.energy = 3.0
+    sun.rotation_euler = (math.radians(50), math.radians(10), math.radians(35))
+    col.objects.link(sun)
+
+    scene.frame_start, scene.frame_end = 1, end
+    scene.frame_set(1)
+    folder = os.path.dirname(path)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
