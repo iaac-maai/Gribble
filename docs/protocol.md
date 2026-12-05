@@ -1,6 +1,6 @@
 # Protocol
 
-Transport: TCP on `127.0.0.1:28770`. Blender listens and Grasshopper connects.
+Transport: TCP on `127.0.0.1:28770` (or the port in the environment variable `BREAKPOINT_PORT`; the tests use 28771). Blender listens and Grasshopper connects.
 
 Every request and every reply is framed as:
 
@@ -42,6 +42,9 @@ Grasshopper sends the structure already cut into boxes, in metres. The slab comp
 | `joints[].b` | Index of the second piece, or `-1` for the ground |
 | `joints[].break` | `≥ 0`: switched off at that time in seconds (overloaded). `-1`: holds the static weight, but snaps under a hard impact (secondary failure). `-2`: never breaks |
 | `floor` | Height of the ground (the column bases) |
+
+| `pieces[].color` | Optional, `[r, g, b]` 0–255: heatmap colour, used only in an exported file |
+| `export` | Optional: a `.blend` path. After simulating, the engine removes the physics, saves every piece's motion as keyframes (every frame, linear), adds colours, a camera and a sun, and saves the file. The reply then includes `"file"` |
 
 In Blender, pieces become box rigid bodies (density 2500 kg/m³) and joints become fixed constraints. The simulation runs at 24 fps with 10 substeps (overridable with `substeps` and `joint_iterations`).
 
