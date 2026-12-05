@@ -5,6 +5,7 @@
 Breakpoint is a set of Grasshopper components for early-stage structural design in concrete. They colour every element by how hard it is working (a **heatmap**). When something is too thin, or you take a column out, they **animate the failure**: columns buckle or crush, slabs punch through or crack, and the building comes down, right in the Rhino viewport.
 
 - **Breakpoint Building**: drop in a **whole building made of solids** (any Breps, boxes, extrusions or meshes). It recognises columns, walls, slabs, beams and blocks, follows the load down to the ground, and lets you remove any element to watch the building fall.
+- **Breakpoint Frame**: a parametric concrete building (bays, spans, storeys, column and slab sizes, core walls) made in Grasshopper, ready to feed into Breakpoint Building. No modelling in Rhino needed.
 - **Breakpoint** (slab): one rectangular slab on columns, with a detailed slab heatmap, deflection and every check spelled out.
 
 The structural analysis runs inside Grasshopper. The collapse is simulated by **Blender**, which runs hidden in the background. You never open it.
@@ -56,7 +57,23 @@ Detail ────►└──────────────┘
 4. **Progressive collapse.** Failed columns and walls are removed. Slabs that break lose what stands on the broken part, and punching tears them off their columns. Then everything is analysed again, round after round, until nothing new fails.
 5. **Fall.** The building is cut into about 200 pieces. Joints break at the analysis' failure times, and every other joint holds 3× the load it really carries. Blender's physics shows what happens next.
 
-**Demo:** run [examples/build_building_demo.py](examples/build_building_demo.py) in Rhino (`_-RunPythonScript`). It writes and opens `examples/building_demo.gh`: a 4-storey frame with a core and a curved wall, plus Remove, Load, Rebar, Collapse and Scrub sliders. Intact it stands (85 %). Remove a ground-floor column and the slab above breaks, the columns above lose their support floor by floor, and the building comes down.
+**Demo, all in Grasshopper:** run [examples/build_building_demo.py](examples/build_building_demo.py) in Rhino (`_-RunPythonScript`). It writes and opens `examples/building_demo.gh`, wired as sliders → **Breakpoint Frame** → **Breakpoint Building**. The default building has 4 storeys, 3 × 2 bays of 6 m and a core, and stands at 91 %. Change the storeys, spans or column size and the heatmap follows. Remove a ground-floor column (Remove = 1): the slab above breaks, the columns above lose their support floor by floor, and the building comes down.
+
+**Your own building, without Rhino modelling:** any Grasshopper geometry works too. For example, `Square` grid points → `Center Box` for columns, an extruded `Rectangle` for slabs, `Series` × `Unit Z` → `Move` to stack the floors, then `Merge` → `Flatten` → **Building**. Keep one solid per element (no `Solid Union`), and make the elements touch.
+
+### Breakpoint Frame
+
+| Input | Default | Meaning |
+|---|---|---|
+| **Bays X / Bays Y** | 3 / 2 | Number of bays in each direction |
+| **Span X / Span Y** | 6.0 / 6.0 | Column spacing, metres |
+| **Storeys** | 4 | Number of floors |
+| **Storey height** | 3.2 | Floor to floor, metres |
+| **Column** | 0.45 | Square column width, metres |
+| **Slab** | 0.30 | Slab thickness, metres |
+| **Core** | True | Two core walls at the east end, in place of two columns |
+
+Outputs **Building** (one solid per element, storey by storey: columns, core walls, slab, in the document's units) and **Info** (element counts, and which numbers are the ground floor columns, for **Remove**).
 
 ## Breakpoint: one slab on columns
 
@@ -173,8 +190,8 @@ powershell -ExecutionPolicy Bypass -File tests\draw_heatmaps.ps1      # heatmap 
 ## Repository
 
 ```
-src/grasshopper/Components/   the two components (inputs, outputs, meshes, viewport labels)
-src/grasshopper/Building/     recognition, contacts, load path, progressive analysis, building collapse plan
+src/grasshopper/Components/   the three components (inputs, outputs, meshes, viewport labels)
+src/grasshopper/Building/     frame generator, recognition, contacts, load path, progressive analysis, building collapse plan
 src/grasshopper/Structure/    grillage solver, Eurocode 2 checks, materials
 src/grasshopper/Collapse/     slab collapse plan, background simulation cache
 src/grasshopper/Engine/       starts the hidden Blender and talks to it

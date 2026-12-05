@@ -59,6 +59,8 @@ Both send the same `collapse` request to the same Blender engine. `SimulationCac
 src/grasshopper/Info.cs                          plugin identity, Breakpoint tab
 src/grasshopper/Components/BreakpointComponent.cs the slab component: inputs, outputs, meshes
 src/grasshopper/Components/BuildingComponent.cs  the building component: solids in, oriented boxes, heatmap, labels
+src/grasshopper/Components/FrameComponent.cs     the frame component: parametric building as solids
+src/grasshopper/Building/FrameGenerator.cs       frame boxes from bays, spans, storeys, sizes
 src/grasshopper/Building/Element.cs              element boxes, recognition, contacts, plan polygon helpers
 src/grasshopper/Building/BuildingAnalysis.cs     load path, plate grillages, post checks, progressive rounds
 src/grasshopper/Building/BuildingCollapse.cs     chunks, joints, break times and strengths for Blender
