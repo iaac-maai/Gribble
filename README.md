@@ -12,6 +12,19 @@ The structural analysis runs inside Grasshopper. The collapse is simulated by **
 
 > IAAC Computational Design hackathon. Final presentation: 9 December 2026.
 
+## Video: heatmap, demolition, collapse
+
+[![Breakpoint: the heatmap, a column removed, the collapse simulated in Blender (click for the full video)](media/video/breakpoint_preview.gif)](media/video/breakpoint_explainer.mp4)
+
+**[Watch the full explainer (69 s, mp4)](media/video/breakpoint_explainer.mp4)**. It walks through one building, step by step:
+
+1. **Heatmap.** Breakpoint Building recognises 40 columns, 8 walls and 4 slabs from plain solids, follows the load to the ground and checks every element. The building stands: the hardest-working part is a slab at 91% (punching).
+2. **Demolition.** Ground floor column #1 is removed with a slider. The analysis runs again: the slab above breaks in bending (383%).
+3. **Collapse.** The failure spreads in rounds (36 of 51 elements fail, in 8 rounds), and Blender's rigid-body physics shows how the building comes down (198 pieces, 440 breakable joints).
+4. **Rhino + Blender.** The collapse is controlled from Rhino (Scrub, Play). *Live Blender* mirrors it in a Blender window, in sync; *Open in Blender* saves it as an animation.
+
+Every number and every motion in the video comes from the plugin itself: [scripts/video/](scripts/video/) rebuilds it from scratch.
+
 ![Heatmap of a sound design: punching around the edge columns is the hardest-working part](media/screenshots/heatmap_sound_8x6_t28_6col.png)
 
 ## Objectives
@@ -195,6 +208,14 @@ powershell -ExecutionPolicy Bypass -File tests\run_all.ps1            # every te
 powershell -ExecutionPolicy Bypass -File tests\draw_heatmaps.ps1      # heatmap images → media/screenshots
 ```
 
+The explainer video is rendered by Blender from the plugin's own analysis and physics (about 3 min):
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\video\make_video_data.ps1   # analysis + physics -> media\video\video_data.json
+blender -b --factory-startup --python scripts\video\render_video.py -- --data media\video\video_data.json --out media\video\breakpoint_explainer.mp4 --frames %TEMP%\bp_frames
+.venv\Scripts\python scripts\video\make_gif.py %TEMP%\bp_frames media\video\breakpoint_preview.gif
+```
+
 ## Repository
 
 ```
@@ -208,7 +229,7 @@ tests/                        automated tests and heatmap drawings
 examples/                     scripts that build ready-to-open demo definitions (.gh) in Rhino
 docs/                         architecture, structural method, protocol, presentation
 media/                        screenshots and demo video
-scripts/                      build and install
+scripts/                      build and install; video/ renders the explainer video
 ```
 
 ## Deliverables (course brief)
@@ -218,7 +239,7 @@ scripts/                      build and install
 | Presentation | [docs/presentation/](docs/presentation/) |
 | GitHub repo | this repository |
 | Documentation | this README and [docs/](docs/) |
-| Video of the tool in use | [media/video/](media/video/) |
+| Video | [explainer](media/video/breakpoint_explainer.mp4) (heatmap, demolition, collapse); screen recording of the tool in use in [media/video/](media/video/) |
 
 ## Team
 
