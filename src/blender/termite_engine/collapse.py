@@ -118,7 +118,9 @@ def _joint(col, joints, index, at, a, b, break_time, step, iterations, strength=
     c = empty.rigid_body_constraint
     c.type = "FIXED"
     c.object1, c.object2 = a, b
-    c.disable_collisions = True
+    # A piece and the ground must always collide: a joint that switches collisions off
+    # keeps them off after it breaks, and the column would fall through the floor.
+    c.disable_collisions = b.rigid_body is None or b.rigid_body.type != "PASSIVE"
     c.use_override_solver_iterations = True
     c.solver_iterations = iterations    # stiff glue: heavy slab tiles must not sag at the joints
 
