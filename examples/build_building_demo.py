@@ -1,83 +1,38 @@
 #! python3
-"""Builds examples/building_demo.gh: a 4-storey building wired to Breakpoint Building.
+"""Builds examples/building_demo.gh: a parametric building, analysed and breakable.
+
+Everything lives in Grasshopper: sliders -> Breakpoint Frame (the building) ->
+Breakpoint Building (heatmap and collapse). Nothing is modelled in Rhino.
 
 Run inside Rhino 8 (the Breakpoint plugin must be installed):
-  1. Open Rhino 8 (Meters template is easiest) and type  Grasshopper.
+  1. Open Rhino 8 and type  Grasshopper.
   2. In Rhino, type  _-RunPythonScript  and give the path of this file.
-The definition is saved next to this script and opened in Grasshopper. The building
-is internalised, so the .gh works on any computer.
+The definition is saved next to this script and opened in Grasshopper.
 
-Demo: drag the "Remove" slider to take a column out, switch Collapse on, play Scrub.
+Demo: change Storeys / Span / Column, then drag "Remove" to take a column out,
+switch Collapse on and play Scrub.
 """
 
-import math
 import os
 
 import System
 import System.Drawing as sd
-import Rhino
-import Rhino.Geometry as rg
 import Grasshopper as gh
 from Grasshopper.Kernel import GH_Document, GH_DocumentIO
-from Grasshopper.Kernel.Parameters import Param_Brep
 from Grasshopper.Kernel.Special import GH_BooleanToggle, GH_NumberSlider, GH_Panel
-from Grasshopper.Kernel.Types import GH_Brep
 from Grasshopper.GUI.Base import GH_SliderAccuracy
 
+FRAME_ID = System.Guid("b7c41e93-2f6a-4d58-9e07-3a8d5c1f6e24")
 BUILDING_ID = System.Guid("5d1e7b42-9c3a-4f6e-8b21-7a4c0e9d3f58")
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "building_demo.gh")
 
-# Inputs / outputs of Breakpoint Building (see BuildingComponent.cs)
+# Breakpoint Frame inputs / outputs (see FrameComponent.cs)
+BAYS_X, BAYS_Y, SPAN_X, SPAN_Y, STOREYS, STOREY_H, COLUMN, SLAB, CORE = range(9)
+FRAME_BUILDING, FRAME_INFO = 0, 1
+# Breakpoint Building inputs / outputs (see BuildingComponent.cs)
 BUILDING, REMOVE, LOAD, CONCRETE, REBAR, COLLAPSE, SCRUB, LABELS, DETAIL = range(9)
 OUT_VERDICT = 5
-
-# The building, in metres: 3 x 2 bays of 6 m, 4 storeys of 3.2 m.
-BAYS_X, BAYS_Y, SPAN, STOREYS, STOREY = 3, 2, 6.0, 4, 3.2
-SLAB, COLUMN, WALL = 0.30, 0.45, 0.25
-
-
-def building(unit):
-    """Breps in document units: columns, a core (two walls), a curved wall, one slab per floor."""
-    breps = []
-
-    def box(x0, x1, y0, y1, z0, z1):
-        b = rg.BoundingBox(x0 * unit, y0 * unit, z0 * unit, x1 * unit, y1 * unit, z1 * unit)
-        breps.append(rg.Brep.CreateFromBox(b))
-
-    for s in range(STOREYS):
-        z = s * STOREY
-        top = z + STOREY - SLAB
-        for j in range(BAYS_Y + 1):
-            for i in range(BAYS_X + 1):
-                if (i, j) in ((BAYS_X, 0), (BAYS_X, 1)):
-                    continue        # the core walls stand here instead
-                x, y = i * SPAN, j * SPAN
-                box(x - COLUMN / 2, x + COLUMN / 2, y - COLUMN / 2, y + COLUMN / 2, z, top)
-        # Core: two walls at the east end.
-        x = BAYS_X * SPAN
-        box(x - WALL / 2, x + WALL / 2, -COLUMN / 2, SPAN + WALL / 2, z, top)
-        box(x - SPAN / 2, x - WALL / 2, SPAN - WALL / 2, SPAN + WALL / 2, z, top)
-        # A curved wall at the west end (half a ring): any solid works, not only boxes.
-        ro, ri, cy = SPAN / 2 + WALL / 2, SPAN / 2 - WALL / 2, SPAN
-        outer = rg.ArcCurve(rg.Arc(rg.Point3d(0, cy - ro, z), rg.Point3d(-ro, cy, z), rg.Point3d(0, cy + ro, z)))
-        inner = rg.ArcCurve(rg.Arc(rg.Point3d(0, cy + ri, z), rg.Point3d(-ri, cy, z), rg.Point3d(0, cy - ri, z)))
-        outline = rg.PolyCurve()
-        outline.Append(outer)
-        outline.Append(rg.Line(outer.PointAtEnd, inner.PointAtStart))
-        outline.Append(inner)
-        outline.Append(rg.Line(inner.PointAtEnd, outer.PointAtStart))
-        outline.Transform(rg.Transform.Scale(rg.Point3d.Origin, unit))
-        tol = Rhino.RhinoDoc.ActiveDoc.ModelAbsoluteTolerance
-        side = rg.Surface.CreateExtrusion(outline, rg.Vector3d(0, 0, (top - z) * unit))
-        wall = side.ToBrep().CapPlanarHoles(tol) if side is not None else None
-        if wall is not None:
-            if wall.IsSolid and wall.GetVolume() < 0:
-                wall.Flip()
-            breps.append(wall)
-        # Slab over the whole floor (plus the curved bay, under its bounding box).
-        box(-SPAN / 2, BAYS_X * SPAN + COLUMN / 2, -COLUMN / 2, BAYS_Y * SPAN + COLUMN / 2, top, top + SLAB)
-    return breps
 
 
 def place(doc, obj, x, y):
@@ -106,40 +61,57 @@ def toggle(doc, name, value, x, y):
     return place(doc, t, x, y)
 
 
+def panel(doc, name, x, y, w, h, source):
+    p = GH_Panel()
+    p.NickName = name
+    place(doc, p, x, y)
+    p.Properties.Fill = sd.Color.White
+    p.Attributes.Bounds = sd.RectangleF(x, y, w, h)
+    p.AddSource(source)
+    return p
+
+
+def component(guid, name):
+    c = gh.Instances.ComponentServer.EmitObject(guid)
+    if c is None:
+        raise Exception(name + " not found: install the Breakpoint plugin and restart Rhino.")
+    return c
+
+
 def main():
-    comp = gh.Instances.ComponentServer.EmitObject(BUILDING_ID)
-    if comp is None:
-        raise Exception("Breakpoint Building not found: install the plugin and restart Rhino.")
-
-    unit = Rhino.RhinoMath.UnitScale(Rhino.UnitSystem.Meters, Rhino.RhinoDoc.ActiveDoc.ModelUnitSystem)
-    breps = building(unit)
-
     doc = GH_Document()
-    place(doc, comp, 460, 220)
+    frame = place(doc, component(FRAME_ID, "Breakpoint Frame"), 330, 160)
+    building = place(doc, component(BUILDING_ID, "Breakpoint Building"), 720, 220)
 
-    geometry = Param_Brep()
-    geometry.NickName = "Building ({0} solids)".format(len(breps))
-    for b in breps:
-        geometry.PersistentData.Append(GH_Brep(b))
-    place(doc, geometry, 200, 80)
-
-    sources = {
-        BUILDING: geometry,
-        REMOVE: slider(doc, "Remove (-1 = none)", -1, len(breps) - 1, -1, 120, 140, integer=True),
-        LOAD: slider(doc, "Load (kN/m2)", 0.0, 15.0, 3.0, 120, 180, decimals=1),
-        REBAR: slider(doc, "Rebar (%)", 0.2, 1.5, 0.8, 120, 220, decimals=2),
-        COLLAPSE: toggle(doc, "Collapse", False, 180, 270),
-        SCRUB: slider(doc, "Scrub", 0.0, 1.0, 0.0, 120, 310, decimals=3),
+    # The building: designed with sliders.
+    design = {
+        BAYS_X: slider(doc, "Bays X", 1, 8, 3, 60, 60, integer=True),
+        BAYS_Y: slider(doc, "Bays Y", 1, 6, 2, 60, 90, integer=True),
+        SPAN_X: slider(doc, "Span X (m)", 3.0, 12.0, 6.0, 60, 120, decimals=1),
+        SPAN_Y: slider(doc, "Span Y (m)", 3.0, 12.0, 6.0, 60, 150, decimals=1),
+        STOREYS: slider(doc, "Storeys", 1, 12, 4, 60, 180, integer=True),
+        STOREY_H: slider(doc, "Storey height (m)", 2.5, 5.0, 3.2, 60, 210, decimals=1),
+        COLUMN: slider(doc, "Column (m)", 0.15, 0.80, 0.45, 60, 240, decimals=2),
+        SLAB: slider(doc, "Slab (m)", 0.12, 0.50, 0.30, 60, 270, decimals=2),
+        CORE: toggle(doc, "Core walls", True, 120, 305),
     }
-    for index, source in sources.items():
-        comp.Params.Input[index].AddSource(source)
+    for index, source in design.items():
+        frame.Params.Input[index].AddSource(source)
 
-    verdict = GH_Panel()
-    verdict.NickName = "Verdict"
-    place(doc, verdict, 680, 220)
-    verdict.Properties.Fill = sd.Color.White
-    verdict.Attributes.Bounds = sd.RectangleF(680, 220, 460, 220)
-    verdict.AddSource(comp.Params.Output[OUT_VERDICT])
+    # The test: what to remove, how much load, and the collapse.
+    test = {
+        REMOVE: slider(doc, "Remove (-1 = none)", -1, 150, -1, 450, 330, integer=True),
+        LOAD: slider(doc, "Load (kN/m2)", 0.0, 15.0, 3.0, 450, 360, decimals=1),
+        REBAR: slider(doc, "Rebar (%)", 0.2, 1.5, 0.8, 450, 390, decimals=2),
+        COLLAPSE: toggle(doc, "Collapse", False, 510, 425),
+        SCRUB: slider(doc, "Scrub", 0.0, 1.0, 0.0, 450, 460, decimals=3),
+    }
+    building.Params.Input[BUILDING].AddSource(frame.Params.Output[FRAME_BUILDING])
+    for index, source in test.items():
+        building.Params.Input[index].AddSource(source)
+
+    panel(doc, "Frame info", 330, 300, 260, 70, frame.Params.Output[FRAME_INFO])
+    panel(doc, "Verdict", 940, 220, 480, 240, building.Params.Output[OUT_VERDICT])
 
     GH_DocumentIO(doc).SaveQuiet(OUT)
     gh.Instances.DocumentServer.AddDocument(doc)
