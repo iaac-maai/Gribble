@@ -16,6 +16,7 @@ namespace Termite
         public override string AuthorName { get { return "Jerome Eid, Soumyajyoti Datta (IAAC)"; } }
         public override string AuthorContact { get { return ""; } }
         public override string Version { get { return "0.1.0"; } }
+        public override Bitmap Icon { get { return Util.Icons.Logo(24); } }
     }
 
     /// <summary>Sets up the Termite tab when Grasshopper loads.</summary>
@@ -24,6 +25,7 @@ namespace Termite
         public override GH_LoadingInstruction PriorityLoad()
         {
             Instances.ComponentServer.AddCategorySymbolName("Termite", 'T');
+            Instances.ComponentServer.AddCategoryIcon("Termite", Util.Icons.Logo(16));
             return GH_LoadingInstruction.Proceed;
         }
     }
