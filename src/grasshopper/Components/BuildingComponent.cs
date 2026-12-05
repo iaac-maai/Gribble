@@ -276,11 +276,11 @@ namespace Termite.Components
             {
                 if (play)
                 {
-                    // Real time, looping with a one-second pause at the end; redraw about 25 times a second.
+                    // Real time, looping straight back to the start; redraw about 25 times a second.
                     if (!_clock.IsRunning)
                         _clock.Start();
                     double length = times[times.Count - 1];
-                    double t = _clock.Elapsed.TotalSeconds % (length + 1.0);
+                    double t = length > 0 ? _clock.Elapsed.TotalSeconds % length : 0.0;
                     scrub = length > 0 ? Math.Min(1.0, t / length) : 1.0;
                     GH_Document doc = OnPingDocument();
                     if (doc != null)
