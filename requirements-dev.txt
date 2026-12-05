@@ -3,3 +3,5 @@
 # Grasshopper component runs inside Rhino 8.
 fake-bpy-module
 Rhino-stubs
+# Only to make the README's preview GIF (scripts/video/make_gif.py)
+pillow
