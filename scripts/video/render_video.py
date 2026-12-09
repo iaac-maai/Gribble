@@ -35,6 +35,8 @@ def args():
     ap.add_argument("--preview", action="store_true", help="small and fast, to check the layout")
     ap.add_argument("--stills", help="comma separated video frames to render as PNG instead of the video")
     ap.add_argument("--clip", help="render only a short 3D clip, no captions, as PNG frames into this folder")
+    ap.add_argument("--short", type=float, help="render only the 3D shot, no titles or captions, as an MP4 of about "
+                                                "this many seconds (heatmap, removal, collapse in real time, wreck)")
     return ap.parse_known_args(argv)[0]
 
 
@@ -384,10 +386,39 @@ def clip(data, folder):
     print("CLIP", folder, t["end"], flush=True)
 
 
+def short(data, out, seconds):
+    """Just the building: heatmap, the element removed, the collapse in real time and the wreck.
+    No title, captions or names: for a slide that the presenter talks over."""
+    global HEAT, DEMO, HOLD, WRECK, SLOW
+    SLOW = 1
+    HEAT, HOLD = 5 * FPS, FPS
+    DEMO = 4 * FPS if data.get("removed_box") else 0
+    fall = len(data["frames"]) - 1
+    WRECK = max(2 * FPS, int(seconds * FPS) - (HEAT + DEMO + fall + HOLD))
+    t = build_3d(data)
+    scene = bpy.data.scenes["Building"]
+    scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = W, H, 100
+    r = scene.render
+    if hasattr(r.image_settings, "media_type"):          # Blender 5: images and video are separate
+        r.image_settings.media_type = "VIDEO"
+    r.image_settings.file_format = "FFMPEG"
+    r.ffmpeg.format = "MPEG4"
+    r.ffmpeg.codec = "H264"
+    r.ffmpeg.constant_rate_factor = "HIGH"
+    r.ffmpeg.ffmpeg_preset = "GOOD"
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    r.filepath = os.path.abspath(out)
+    bpy.ops.render.render(animation=True, scene=scene.name)
+    print("SHORT %s %d frames (%.1f s)" % (out, t["end"], t["end"] / FPS), flush=True)
+
+
 def main():
     a = args()
     with open(a.data, encoding="utf-8") as fh:
         data = json.load(fh)
+    if a.short:
+        short(data, a.out, a.short)
+        return
     if a.clip:
         clip(data, a.clip)
         return
