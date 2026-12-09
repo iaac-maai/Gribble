@@ -1,15 +1,15 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 
-namespace Termite.Util
+namespace Gribble.Util
 {
     /// <summary>Icons drawn in code, so the plugin needs no image files.</summary>
     public static class Icons
     {
-        private static readonly Color Shell = Color.FromArgb(58, 40, 28);       // termite brown
+        private static readonly Color Shell = Color.FromArgb(58, 40, 28);       // shell brown
         private static readonly Color Rim = Color.FromArgb(30, 20, 14);
 
-        /// <summary>The Termite logo, size x size: a termite seen from above, its body banded by the heatmap.</summary>
+        /// <summary>The Gribble logo, size x size: a gribble seen from above, its segmented back banded by the heatmap.</summary>
         public static Bitmap Logo(int size)
         {
             Bitmap bmp = new Bitmap(size, size);
@@ -17,87 +17,93 @@ namespace Termite.Util
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.Clear(Color.Transparent);
-                DrawTermite(g, 0, 0, size, size >= 48);
+                DrawGribble(g, 0, 0, size, size >= 48);
             }
             return bmp;
         }
 
         /// <summary>
-        /// Draws the termite in the box (x, y, s, s), head up. Coordinates below are in a 100 x 100 space.
-        /// With detail off (small icons) the thin parts are drawn thicker and the beads are left out.
+        /// Draws the gribble in the box (x, y, s, s), head up: a small marine isopod seen from above,
+        /// its segmented back banded by the heatmap. Coordinates below are in a 100 x 100 space.
+        /// With detail off (small icons) the thin parts are drawn thicker and fewer segments are shown.
         /// </summary>
-        public static void DrawTermite(Graphics g, float x, float y, float s, bool detail)
+        public static void DrawGribble(Graphics g, float x, float y, float s, bool detail)
         {
             GraphicsState saved = g.Save();
             g.TranslateTransform(x, y);
             g.ScaleTransform(s / 100f, s / 100f);
-            float thin = detail ? 3.2f : 6f;
+            float thin = detail ? 3.4f : 6.5f;
 
+            // seven pairs of short legs along the sides
             using (Pen leg = new Pen(Shell, thin))
             {
                 leg.StartCap = LineCap.Round;
                 leg.EndCap = LineCap.Round;
-                leg.LineJoin = LineJoin.Round;
+                int legs = detail ? 7 : 4;
+                foreach (int side in new[] { -1, 1 })
+                    for (int i = 0; i < legs; i++)
+                    {
+                        float y0 = 28 + i * (detail ? 8.6f : 15f);
+                        float tilt = (i - (legs - 1) / 2f) * (detail ? 2.2f : 3.5f);
+                        g.DrawLines(leg, Mirror(side, new[] { new PointF(34, y0), new PointF(25, y0 + tilt - 2), new PointF(20, y0 + tilt + 2) }));
+                    }
+                // antennae: a long and a short pair
                 foreach (int side in new[] { -1, 1 })
                 {
-                    // legs: from the thorax, bent at the knee
-                    g.DrawLines(leg, Mirror(side, new[] { new PointF(44, 34), new PointF(30, 28), new PointF(23, 17) }));
-                    g.DrawLines(leg, Mirror(side, new[] { new PointF(43, 40), new PointF(27, 42), new PointF(17, 50) }));
-                    g.DrawLines(leg, Mirror(side, new[] { new PointF(44, 46), new PointF(31, 56), new PointF(25, 70) }));
-                    // antennae
-                    g.DrawLines(leg, Mirror(side, new[] { new PointF(44, 16), new PointF(36, 9), new PointF(26, 6) }));
+                    g.DrawLines(leg, Mirror(side, new[] { new PointF(44, 11), new PointF(36, 4), new PointF(27, 2) }));
+                    if (detail)
+                        g.DrawLines(leg, Mirror(side, new[] { new PointF(46, 10), new PointF(42, 3) }));
                 }
-            }
-            if (detail)
-                using (SolidBrush bead = new SolidBrush(Shell))
-                    foreach (int side in new[] { -1, 1 })
-                        foreach (PointF p in Mirror(side, new[] { new PointF(40, 12), new PointF(34, 8.5f), new PointF(29, 7) }))
-                            g.FillEllipse(bead, p.X - 2.4f, p.Y - 2.4f, 4.8f, 4.8f);
-
-            // mandibles: two curved blades crossing at the front
-            using (Pen jaw = new Pen(Rim, detail ? 4f : 6f))
-            {
-                jaw.StartCap = LineCap.Round;
-                jaw.EndCap = LineCap.Round;
-                g.DrawBezier(jaw, 44, 13, 38, 6, 41, 0, 47.5f, 1.5f);
-                g.DrawBezier(jaw, 56, 13, 62, 6, 59, 0, 52.5f, 1.5f);
+                // tail forks (uropods)
+                foreach (int side in new[] { -1, 1 })
+                    g.DrawLines(leg, Mirror(side, new[] { new PointF(44, 88), new PointF(40, 97) }));
             }
 
-            // abdomen: segments coloured cool (tail) to hot (waist), like the heatmap
-            RectangleF belly = new RectangleF(32, 44, 36, 52);
+            // the back: an oval capsule, banded hot (head end) to cool (tail)
+            RectangleF back = new RectangleF(31, 20, 38, 70);
             using (GraphicsPath shape = new GraphicsPath())
             {
-                shape.AddEllipse(belly);
+                float r = 17;
+                shape.AddArc(back.X, back.Y, 2 * r, 2 * r, 180, 90);
+                shape.AddArc(back.Right - 2 * r, back.Y, 2 * r, 2 * r, 270, 90);
+                shape.AddArc(back.Right - 2 * r, back.Bottom - 2 * r, 2 * r, 2 * r, 0, 90);
+                shape.AddArc(back.X, back.Bottom - 2 * r, 2 * r, 2 * r, 90, 90);
+                shape.CloseFigure();
                 GraphicsState inner = g.Save();
                 g.SetClip(shape);
-                int bands = detail ? 6 : 4;
-                float h = belly.Height / bands;
+                int bands = detail ? 8 : 4;
+                float h = back.Height / bands;
                 for (int i = 0; i < bands; i++)
                 {
-                    double heat = 1.2 - 1.0 * i / (bands - 1);       // top band hottest
+                    double heat = 1.2 - 1.0 * i / (bands - 1);
                     using (SolidBrush b = new SolidBrush(Heatmap.Of(heat)))
-                        g.FillRectangle(b, belly.X, belly.Y + i * h - 0.5f, belly.Width, h + 1f);
-                    if (detail && i > 0)
-                        using (Pen seam = new Pen(Color.FromArgb(90, Rim), 1.6f))
-                            g.DrawLine(seam, belly.X, belly.Y + i * h, belly.Right, belly.Y + i * h);
+                        g.FillRectangle(b, back.X, back.Y + i * h - 0.5f, back.Width, h + 1f);
+                    if (i > 0)
+                        using (Pen seam = new Pen(Color.FromArgb(detail ? 110 : 80, Rim), detail ? 1.8f : 2.5f))
+                            g.DrawBezier(seam, back.X, back.Y + i * h - 1.5f, back.X + 12, back.Y + i * h + 1.5f,
+                                         back.Right - 12, back.Y + i * h + 1.5f, back.Right, back.Y + i * h - 1.5f);
                 }
+                if (detail)
+                    using (SolidBrush shine = new SolidBrush(Color.FromArgb(55, 255, 255, 255)))
+                        g.FillEllipse(shine, 38, 26, 8, 40);
                 g.Restore(inner);
                 using (Pen rim = new Pen(Rim, detail ? 2.5f : 4f))
                     g.DrawPath(rim, shape);
             }
 
-            // thorax and head
+            // head with two eyes
             using (SolidBrush body = new SolidBrush(Shell))
             using (Pen rim = new Pen(Rim, detail ? 2.5f : 4f))
             {
-                g.FillEllipse(body, 40, 31, 20, 16);
-                g.DrawEllipse(rim, 40, 31, 20, 16);
-                g.FillEllipse(body, 37, 10, 26, 24);
-                g.DrawEllipse(rim, 37, 10, 26, 24);
+                g.FillEllipse(body, 37, 8, 26, 17);
+                g.DrawEllipse(rim, 37, 8, 26, 17);
             }
             if (detail)
-                using (SolidBrush shine = new SolidBrush(Color.FromArgb(70, 255, 255, 255)))
-                    g.FillEllipse(shine, 43, 14, 8, 6);
+                using (SolidBrush eye = new SolidBrush(Color.FromArgb(15, 10, 8)))
+                {
+                    g.FillEllipse(eye, 40.5f, 12.5f, 5, 5);
+                    g.FillEllipse(eye, 54.5f, 12.5f, 5, 5);
+                }
             g.Restore(saved);
         }
 
