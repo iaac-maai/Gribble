@@ -135,7 +135,7 @@ namespace Gribble.Building
 
             double lastFailure = r.Elements.Where(e => e.Fails).Select(e => e.FailTime).DefaultIfEmpty(0).Max();
             double fall = Math.Sqrt(2.0 * Math.Max(1.0, r.TopZ - r.GroundZ) / 9.81);
-            plan.Seconds = Math.Max(3.0, Math.Min(10.0, lastFailure + 1.3 * fall + 1.5));
+            plan.Seconds = Math.Max(5.0, Math.Min(15.0, lastFailure + 1.3 * fall + 3.5));
             return plan;
         }
 

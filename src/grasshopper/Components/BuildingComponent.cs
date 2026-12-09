@@ -24,7 +24,7 @@ namespace Gribble.Components
     /// </summary>
     public class BuildingComponent : GH_Component
     {
-        private const int Samples = 96;
+        private const int Samples = 120;
         private const double BoxLike = 0.97;      // solids filling this much of their box are drawn as boxes
 
         private readonly SimulationCache _simulations;
