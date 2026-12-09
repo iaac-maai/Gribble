@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using Termite.Structure;
+using Gribble.Structure;
 
-namespace Termite.Building
+namespace Gribble.Building
 {
     public enum ElementKind
     {

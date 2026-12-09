@@ -1,8 +1,8 @@
-"""Termite live viewer: a normal Blender window that follows Grasshopper.
+"""Gribble live viewer: a normal Blender window that follows Grasshopper.
 
     blender --factory-startup --python live.py -- --port 28780
 
-Started by the Termite Building component when "Live Blender" is switched on.
+Started by the Gribble Building component when "Live Blender" is switched on.
 Requests are handled on Blender's main thread by a timer, so the window stays
 fully usable (orbit, play, render) while Grasshopper sends updates.
 """
@@ -14,8 +14,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bpy  # noqa: E402
-import termite_engine as engine  # noqa: E402
-import termite_engine.live  # noqa: E402,F401  (registers live_scene and live_frame)
+import gribble_engine as engine  # noqa: E402
+import gribble_engine.live  # noqa: E402,F401  (registers live_scene and live_frame)
 
 LIVE_PORT = 28780
 
@@ -45,10 +45,10 @@ def main():
     args = parse_args()
     error = engine.start(args.port)
     if error:
-        print("Termite live viewer:", error)
+        print("Gribble live viewer:", error)
         return
     bpy.app.timers.register(_tick, first_interval=0.1, persistent=True)
-    print("Termite live viewer listening on port %d" % args.port)
+    print("Gribble live viewer listening on port %d" % args.port)
 
 
 main()

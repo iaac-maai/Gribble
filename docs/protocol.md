@@ -1,6 +1,6 @@
 # Protocol
 
-Transport: TCP on `127.0.0.1:28770` (or the port in the environment variable `TERMITE_PORT`; the tests use 28771). Blender listens and Grasshopper connects.
+Transport: TCP on `127.0.0.1:28770` (or the port in the environment variable `GRIBBLE_PORT`; the tests use 28771). Blender listens and Grasshopper connects.
 
 Every request and every reply is framed as:
 

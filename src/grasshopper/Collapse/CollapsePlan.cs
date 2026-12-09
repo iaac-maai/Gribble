@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using Termite.Structure;
+using Gribble.Structure;
 using Newtonsoft.Json.Linq;
 
-namespace Termite.Collapse
+namespace Gribble.Collapse
 {
     /// <summary>
     /// Turns analysis results into a breakable model for Blender: the slab is cut

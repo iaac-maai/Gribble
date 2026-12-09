@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
-using Termite.Building;
-using Termite.Collapse;
-using Termite.Engine;
-using Termite.Structure;
-using Termite.Util;
+using Gribble.Building;
+using Gribble.Collapse;
+using Gribble.Engine;
+using Gribble.Structure;
+using Gribble.Util;
 using Grasshopper.Kernel;
 using Grasshopper.Kernel.Types;
 using Newtonsoft.Json;
@@ -15,7 +15,7 @@ using Rhino;
 using Rhino.Display;
 using Rhino.Geometry;
 
-namespace Termite.Components
+namespace Gribble.Components
 {
     /// <summary>
     /// Any building made of solids: recognises columns, walls, slabs, beams and blocks,
@@ -49,10 +49,10 @@ namespace Termite.Components
         private List<Mesh> _pieceMeshes;
 
         public BuildingComponent()
-            : base("Termite Building", "Building",
-                   "Drop in a whole building made of solids. Termite recognises columns, walls, slabs and beams, " +
+            : base("Gribble Building", "Building",
+                   "Drop in a whole building made of solids. Gribble recognises columns, walls, slabs and beams, " +
                    "colours each by how hard it works, and lets the building collapse when you remove or overload something.",
-                   "Termite", "Structure")
+                   "Gribble", "Structure")
         {
             _simulations = new SimulationCache(() => RhinoApp.InvokeOnUiThread(new Action(Refresh)));
             LiveLink.Changed += () => RhinoApp.InvokeOnUiThread(new Action(Refresh));
@@ -98,7 +98,7 @@ namespace Termite.Components
                 "Play the collapse in the Rhino viewport by itself, in a loop (instead of dragging Scrub). Needs Collapse on",
                 GH_ParamAccess.item, false);
             p.AddBooleanParameter("Open in Blender", "Bl",
-                "Save the collapse as a .blend file (in Documents, Termite folder) and open it in Blender: " +
+                "Save the collapse as a .blend file (in Documents, Gribble folder) and open it in Blender: " +
                 "play, orbit and render it there. Needs Collapse on", GH_ParamAccess.item, false);
             p.AddBooleanParameter("Live Blender", "Lv",
                 "Mirror this in a live Blender window: the coloured building, and the collapse in sync with " +

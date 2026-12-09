@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Termite.Collapse;
-using Termite.Structure;
-using Termite.Util;
+using Gribble.Collapse;
+using Gribble.Structure;
+using Gribble.Util;
 using Newtonsoft.Json.Linq;
 
-namespace Termite.Building
+namespace Gribble.Building
 {
     /// <summary>
     /// Breakable model of a building for Blender. Every element still standing is

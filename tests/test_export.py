@@ -13,8 +13,8 @@ import tempfile
 from engine_client import Engine, find_blender, request
 
 PORT = 28772
-OUT = os.path.join(tempfile.gettempdir(), "termite", "test_export.blend")
-LOG = os.path.join(tempfile.gettempdir(), "termite", "test_export.log")
+OUT = os.path.join(tempfile.gettempdir(), "gribble", "test_export.blend")
+LOG = os.path.join(tempfile.gettempdir(), "gribble", "test_export.log")
 
 INSPECT = r'''
 import bpy

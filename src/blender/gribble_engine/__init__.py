@@ -1,4 +1,4 @@
-"""Termite engine core: the bridge between Grasshopper and a hidden Blender.
+"""Gribble engine core: the bridge between Grasshopper and a hidden Blender.
 
 A background thread listens on a localhost TCP port and only does socket I/O.
 Each request is queued for Blender's main thread (bpy must never be touched
@@ -9,7 +9,7 @@ ways. Every request gets exactly one reply with "ok": true/false.
 
 Features plug in by registering a handler:
 
-    from termite_engine import handler
+    from gribble_engine import handler
 
     @handler("collapse")
     def collapse(msg):
@@ -77,7 +77,7 @@ def _send_frame(conn, obj):
 
 class _Server(threading.Thread):
     def __init__(self, port):
-        super().__init__(daemon=True, name="TermiteServer")
+        super().__init__(daemon=True, name="GribbleServer")
         self.port = port
         self.halt = threading.Event()
         self.ready = threading.Event()
@@ -131,7 +131,7 @@ class _Server(threading.Thread):
         except ConnectionError:
             return  # client hung up
         except (OSError, ValueError) as exc:
-            print("Termite: bad request:", exc, flush=True)
+            print("Gribble: bad request:", exc, flush=True)
 
 
 # ------------------------------------------------------------ main thread

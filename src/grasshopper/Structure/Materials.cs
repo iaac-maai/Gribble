@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace Termite.Structure
+namespace Gribble.Structure
 {
     /// <summary>Concrete strength class, Eurocode 2 (EN 1992-1-1, table 3.1).</summary>
     public class Concrete

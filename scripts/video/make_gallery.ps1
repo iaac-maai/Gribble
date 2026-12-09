@@ -5,7 +5,7 @@ param([string]$Out = "")
 $ErrorActionPreference = "Stop"
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 if (-not $Out) { $Out = Join-Path $root "media\readme" }
-$tmp = Join-Path $env:TEMP "termite_gallery"
+$tmp = Join-Path $env:TEMP "gribble_gallery"
 $blender = "C:\Program Files\Blender Foundation\Blender 5.1\blender.exe"
 $python = Join-Path $root ".venv\Scripts\python.exe"
 New-Item -ItemType Directory -Force $Out, $tmp | Out-Null

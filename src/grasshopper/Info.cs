@@ -3,11 +3,11 @@ using System.Drawing;
 using Grasshopper;
 using Grasshopper.Kernel;
 
-namespace Termite
+namespace Gribble
 {
-    public class TermiteInfo : GH_AssemblyInfo
+    public class GribbleInfo : GH_AssemblyInfo
     {
-        public override string Name { get { return "Termite"; } }
+        public override string Name { get { return "Gribble"; } }
         public override string Description
         {
             get { return "Structural heatmap and failure visualisation for slabs on columns."; }
@@ -19,13 +19,13 @@ namespace Termite
         public override Bitmap Icon { get { return Util.Icons.Logo(24); } }
     }
 
-    /// <summary>Sets up the Termite tab when Grasshopper loads.</summary>
-    public class TermiteLoader : GH_AssemblyPriority
+    /// <summary>Sets up the Gribble tab when Grasshopper loads.</summary>
+    public class GribbleLoader : GH_AssemblyPriority
     {
         public override GH_LoadingInstruction PriorityLoad()
         {
-            Instances.ComponentServer.AddCategorySymbolName("Termite", 'T');
-            Instances.ComponentServer.AddCategoryIcon("Termite", Util.Icons.Logo(16));
+            Instances.ComponentServer.AddCategorySymbolName("Gribble", 'G');
+            Instances.ComponentServer.AddCategoryIcon("Gribble", Util.Icons.Logo(16));
             return GH_LoadingInstruction.Proceed;
         }
     }

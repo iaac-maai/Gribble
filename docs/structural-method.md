@@ -1,6 +1,6 @@
 # Structural method
 
-Termite is a **pre-design** tool. It uses simplified, well-known engineering methods so the results are fast (about 0.1 s), explainable and in the right range. It doesn't replace a structural engineer.
+Gribble is a **pre-design** tool. It uses simplified, well-known engineering methods so the results are fast (about 0.1 s), explainable and in the right range. It doesn't replace a structural engineer.
 
 Code: [`src/grasshopper/Structure/GrillageSolver.cs`](../src/grasshopper/Structure/GrillageSolver.cs)
 
@@ -41,7 +41,7 @@ Utilisation = demand ÷ capacity. Above 100% means it fails.
 
 Automated in [`tests/test_structure.ps1`](../tests/test_structure.ps1).
 
-| Case | Expected | Termite | Difference |
+| Case | Expected | Gribble | Difference |
 |---|---|---|---|
 | Strip 6 m simply supported, t = 0.25: midspan deflection | 5qL⁴/384EI = 3.33 mm | 3.33 mm | 0.00 % |
 | Same strip: midspan moment | qL²/8 = 37.97 kNm/m | 37.97 kNm/m | 0.0 % |
@@ -61,7 +61,7 @@ Automated in [`tests/test_structure.ps1`](../tests/test_structure.ps1).
 - **Point supports create false peaks.** The slab moment at a column centre is a mathematical spike, so the moment at the column face is used, as in practice.
 - **Thinner columns don't always look worse in bending.** A slender column attracts less moment from the slab (moment grows with a⁴, capacity with a³). Buckling is what catches slender columns.
 
-## Whole buildings (Termite Building)
+## Whole buildings (Gribble Building)
 
 The building component generalises the slab solver to any set of solids. Code: [`src/grasshopper/Building/`](../src/grasshopper/Building/). Tests: [`tests/test_building.ps1`](../tests/test_building.ps1).
 

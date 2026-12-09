@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using Termite.Structure;
+using Gribble.Structure;
 
-namespace Termite.Building
+namespace Gribble.Building
 {
     /// <summary>Parameters of a flat-slab concrete frame, in metres.</summary>
     public class FrameSpec

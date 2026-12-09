@@ -3,12 +3,12 @@ using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
-using Termite.Engine;
+using Gribble.Engine;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Rhino.Geometry;
 
-namespace Termite.Collapse
+namespace Gribble.Collapse
 {
     /// <summary>
     /// Runs collapse simulations in Blender on a background thread, so Rhino never

@@ -1,14 +1,14 @@
 <p align="center">
-  <img src="media/logo/termite_256.png" width="160" alt="Termite logo: a termite seen from above, its body banded blue to red like the heatmap">
+  <img src="media/logo/gribble_256.png" width="160" alt="Gribble logo: a gribble seen from above, its segmented back banded blue to red like the heatmap">
 </p>
 
-<h1 align="center">Termite</h1>
+<h1 align="center">Gribble</h1>
 
 <p align="center"><b>See where your structure is stressed, and watch it fail.</b></p>
 
-<p align="center"><sub>Termites build some of nature's most complex structures, and bring buildings down from the inside. The logo's body is banded like the plugin's heatmap: cool blue at the tail, red where it is overloaded.</sub></p>
+<p align="center"><sub>A gribble is a tiny marine crustacean, about 3 mm long, that eats wooden piers and harbour piles until structures many times its size come down. The logo's segmented back is banded like the plugin's heatmap: cool blue at the tail, red where it is overloaded.</sub></p>
 
-Termite is a set of Grasshopper components for early-stage structural design in concrete. They colour every element of a building by how hard it is working (a **heatmap**). Take a column out, or make something too thin, and they **simulate the collapse**: slabs crack and punch through, columns crush and buckle, and the building comes down, in the Rhino viewport and, live, in Blender.
+Gribble is a set of Grasshopper components for early-stage structural design in concrete. They colour every element of a building by how hard it is working (a **heatmap**). Take a column out, or make something too thin, and they **simulate the collapse**: slabs crack and punch through, columns crush and buckle, and the building comes down, in the Rhino viewport and, live, in Blender.
 
 ![Rhino and Blender in sync: the collapse is scrubbed in Grasshopper and the Live Blender window follows frame by frame](media/readme/live_sync.gif)
 
@@ -16,7 +16,7 @@ Termite is a set of Grasshopper components for early-stage structural design in 
 
 > IAAC Computational Design hackathon · **Jerome Eid** and **Soumyajyoti Datta** · final presentation 9 December 2026
 
-**[▶ Watch the explainer video (69 s)](media/video/termite_explainer.mp4)**: heatmap, demolition, collapse and the Blender link, with captions.
+**[▶ Watch the explainer video (69 s)](media/video/gribble_explainer.mp4)**: heatmap, demolition, collapse and the Blender link, with captions.
 
 ---
 
@@ -24,7 +24,7 @@ Termite is a set of Grasshopper components for early-stage structural design in 
 
 ### 1 · Design the building with sliders
 
-**Termite Frame** builds a concrete frame from sliders. **Termite Building** analyses it in about 0.2 s and colours it. Add storeys, thin the slab, slim the columns or lengthen the spans, and the heatmap follows as you drag.
+**Gribble Frame** builds a concrete frame from sliders. **Gribble Building** analyses it in about 0.2 s and colours it. Add storeys, thin the slab, slim the columns or lengthen the spans, and the heatmap follows as you drag.
 
 ![Grasshopper sliders on the left drive the building; the Rhino heatmap on the right updates as storeys, slab, columns and spans change](media/readme/rhino_design.gif)
 
@@ -51,21 +51,21 @@ Switch **Collapse** on and drag **Scrub** (or switch **Play** on). Grasshopper d
 
 ## The Grasshopper definition
 
-The demo, wired exactly as in [examples/building_demo.gh](examples/building_demo.gh): **design sliders → Termite Frame → Termite Building → Verdict**, with the test inputs (Remove, Load, Rebar, Collapse, Scrub, Play, Open in Blender, Live Blender) on the right.
+The demo, wired exactly as in [examples/building_demo.gh](examples/building_demo.gh): **design sliders → Gribble Frame → Gribble Building → Verdict**, with the test inputs (Remove, Load, Rebar, Collapse, Scrub, Play, Open in Blender, Live Blender) on the right.
 
-![The Grasshopper definition: design sliders feed Termite Frame, whose Building output feeds Termite Building, with the test sliders and toggles and the Verdict panel](media/readme/gh_building_definition.png)
+![The Grasshopper definition: design sliders feed Gribble Frame, whose Building output feeds Gribble Building, with the test sliders and toggles and the Verdict panel](media/readme/gh_building_definition.png)
 
 ### The two components
 
-Both are in the **Termite** tab.
+Both are in the **Gribble** tab.
 
-| ![Termite Frame component](media/readme/gh_frame_component.png) | ![Termite Building component](media/readme/gh_building_component.png) |
+| ![Gribble Frame component](media/readme/gh_frame_component.png) | ![Gribble Building component](media/readme/gh_building_component.png) |
 |:---:|:---:|
-| **Termite Frame** | **Termite Building** |
+| **Gribble Frame** | **Gribble Building** |
 | A parametric concrete building: bays, spans, storeys, column and slab sizes, core walls. No Rhino modelling needed. | **Any building made of solids.** Recognises columns, walls, slabs, beams and blocks, follows the load to the ground, removes elements, simulates the collapse. |
 
 <details>
-<summary><b>Termite Building: inputs and outputs</b></summary>
+<summary><b>Gribble Building: inputs and outputs</b></summary>
 
 | Input | Default | Meaning |
 |---|---|---|
@@ -79,7 +79,7 @@ Both are in the **Termite** tab.
 | **Labels** | True | Show element numbers in the viewport |
 | **Detail** | 200 | Most pieces in the collapse: 100 fast, 200 default, 500 slow |
 | **Play** | False | Plays the collapse by itself in the Rhino viewport, in real time and in a loop |
-| **Open in Blender** | False | Saves the collapse as a `.blend` in `Documents\Termite` and opens it in Blender (about 15 s) |
+| **Open in Blender** | False | Saves the collapse as a `.blend` in `Documents\Gribble` and opens it in Blender (about 15 s) |
 | **Live Blender** | False | Opens a Blender window that mirrors Grasshopper live: the coloured building, every change, and the collapse in sync with Scrub and Play |
 
 | Output | Meaning |
@@ -95,7 +95,7 @@ Both are in the **Termite** tab.
 </details>
 
 <details>
-<summary><b>Termite Frame: inputs and outputs</b></summary>
+<summary><b>Gribble Frame: inputs and outputs</b></summary>
 
 | Input | Default | Meaning |
 |---|---|---|
@@ -145,7 +145,7 @@ Four ways to bring the same building down. Each one was analysed by the plugin a
 ```mermaid
 flowchart LR
     subgraph GH["Rhino 8 + Grasshopper · C# plugin"]
-        F["Termite Frame<br/>parametric building"] --> B["Termite Building<br/>recognise · load path · EC2 checks"]
+        F["Gribble Frame<br/>parametric building"] --> B["Gribble Building<br/>recognise · load path · EC2 checks"]
         S["Your own solids"] --> B
         B --> H["Heatmap + Verdict<br/>about 0.2 s"]
         B --> P["Collapse plan<br/>pieces · joints · break times"]
@@ -174,7 +174,7 @@ flowchart LR
 ```mermaid
 sequenceDiagram
     autonumber
-    participant GH as Grasshopper<br/>Termite Building
+    participant GH as Grasshopper<br/>Gribble Building
     participant BG as Background thread<br/>(Rhino never waits)
     participant BL as Hidden Blender<br/>engine, port 28770
     GH->>BG: Collapse on: pieces (boxes + mass),<br/>joints (break time or strength), floor, duration
@@ -186,8 +186,8 @@ sequenceDiagram
     Note over GH: Scrub / Play pick a frame from the cache<br/>and move the Rhino pieces: no new simulation
 ```
 
-1. **Grasshopper prepares the problem.** With Collapse on, Termite Building cuts every element into box pieces with their mass. It joins touching pieces with joints, each switched off at the time the analysis says that element fails. Other joints break only on a hard impact, or never.
-2. **A hidden Blender does the physics.** The plugin starts `blender.exe` in the background, with no window. It runs [src/blender/engine.py](src/blender/engine.py) and stays up for the Rhino session. Blender turns the request into rigid bodies and lets its physics engine (Bullet) run the fall: [src/blender/termite_engine/collapse.py](src/blender/termite_engine/collapse.py).
+1. **Grasshopper prepares the problem.** With Collapse on, Gribble Building cuts every element into box pieces with their mass. It joins touching pieces with joints, each switched off at the time the analysis says that element fails. Other joints break only on a hard impact, or never.
+2. **A hidden Blender does the physics.** The plugin starts `blender.exe` in the background, with no window. It runs [src/blender/engine.py](src/blender/engine.py) and stays up for the Rhino session. Blender turns the request into rigid bodies and lets its physics engine (Bullet) run the fall: [src/blender/gribble_engine/collapse.py](src/blender/gribble_engine/collapse.py).
 3. **Only the motion comes back.** For every recorded frame, each piece's rotation and position. Grasshopper applies it to its own geometry, so the reply stays small and the pieces stay exact.
 4. **The same motion feeds the visible Blender.** Live Blender receives it and follows Scrub and Play. Open in Blender turns it into keyframes in a saved `.blend` file.
 
@@ -244,13 +244,12 @@ Full list and assumptions: [docs/structural-method.md](docs/structural-method.md
 - **Simplified checks.** Slab bending, punching shear without shear reinforcement, column compression with bending, column buckling and deflection (L/250). Not checked: one-way shear, cracking, fire, dynamic effects, horizontal loads, foundations.
 - **The collapse is a visualisation, not a prediction.** It shows *where* the structure is overloaded and roughly how it would fail. The order and timing of breaks are illustrative.
 - **Rhino 8 on Windows,** with Blender 4.2 or newer for the collapse.
-- **The name.** An unrelated Grasshopper plugin for clay 3D printing is also called [Termite](https://www.food4rhino.com/en/app/termite). Installing both has not been tested; their components would at least share the Termite tab.
 
 ## Install
 
-1. Copy the `Termite` folder (`Termite.gha` plus the `blender` folder) into `%APPDATA%\Grasshopper\Libraries\`, or run `scripts\build.ps1 -Install`.
-2. For the collapse, install [Blender](https://www.blender.org/download/) 4.2 or newer. Blender is the physics engine: gravity, falling and collisions. Without it, the heatmap and the Verdict still work, but nothing falls. Termite finds it in `C:\Program Files\Blender Foundation\`. For another location, set the environment variable `TERMITE_BLENDER` to the full path of `blender.exe`.
-3. Restart Rhino and open Grasshopper. The components are in the **Termite** tab.
+1. Copy the `Gribble` folder (`Gribble.gha` plus the `blender` folder) into `%APPDATA%\Grasshopper\Libraries\`, or run `scripts\build.ps1 -Install`.
+2. For the collapse, install [Blender](https://www.blender.org/download/) 4.2 or newer. Blender is the physics engine: gravity, falling and collisions. Without it, the heatmap and the Verdict still work, but nothing falls. Gribble finds it in `C:\Program Files\Blender Foundation\`. For another location, set the environment variable `GRIBBLE_BLENDER` to the full path of `blender.exe`.
+3. Restart Rhino and open Grasshopper. The components are in the **Gribble** tab.
 4. Open [examples/building_demo.gh](examples/building_demo.gh). To rebuild it, run [examples/build_building_demo.py](examples/build_building_demo.py) in Rhino with `_-RunPythonScript`.
 
 ## Build and test
@@ -267,7 +266,7 @@ powershell -ExecutionPolicy Bypass -File tests\draw_heatmaps.ps1      # heatmap 
 
 ```
 powershell -ExecutionPolicy Bypass -File scripts\capture\capture_all.ps1   # opens Rhino + Blender for ~6 min: Grasshopper canvas, Rhino viewport, Live Blender
-.venv\Scripts\python scripts\capture\compose.py %TEMP%\termite_capture media\readme %TEMP%\bp_ui
+.venv\Scripts\python scripts\capture\compose.py %TEMP%\gribble_capture media\readme %TEMP%\bp_ui
 powershell -ExecutionPolicy Bypass -File scripts\video\make_gallery.ps1    # the failure gallery, simulated in Blender
 ```
 
@@ -277,8 +276,8 @@ powershell -ExecutionPolicy Bypass -File scripts\video\make_gallery.ps1    # the
 
 ```
 powershell -ExecutionPolicy Bypass -File scripts\video\make_video_data.ps1   # analysis + physics -> media\video\video_data.json
-blender -b --factory-startup --python scripts\video\render_video.py -- --data media\video\video_data.json --out media\video\termite_explainer.mp4 --frames %TEMP%\bp_frames
-.venv\Scripts\python scripts\video\make_gif.py %TEMP%\bp_frames media\video\termite_preview.gif
+blender -b --factory-startup --python scripts\video\render_video.py -- --data media\video\video_data.json --out media\video\gribble_explainer.mp4 --frames %TEMP%\bp_frames
+.venv\Scripts\python scripts\video\make_gif.py %TEMP%\bp_frames media\video\gribble_preview.gif
 ```
 
 ## Repository
@@ -304,7 +303,7 @@ scripts/                      build and install, make_logo.ps1; capture/ and vid
 | Presentation | [docs/presentation/](docs/presentation/) |
 | GitHub repo | this repository |
 | Documentation | this README and [docs/](docs/) |
-| Video | [explainer](media/video/termite_explainer.mp4) (heatmap, demolition, collapse); the tool in use: the recordings on this page, and [media/video/](media/video/) |
+| Video | [explainer](media/video/gribble_explainer.mp4) (heatmap, demolition, collapse); the tool in use: the recordings on this page, and [media/video/](media/video/) |
 
 ## Team
 

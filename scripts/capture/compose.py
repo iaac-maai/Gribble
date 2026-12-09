@@ -134,8 +134,8 @@ def design(raw, out):
     box = bounds(s.meta, DESIGN_SLIDERS)
     frames, durations = [], []
     for i in range(s.n):
-        canvas = labelled(s.canvas(i, box, [s.note(i)]), "Grasshopper: Termite Frame")
-        view = labelled(fit(s.viewport(i, aspect=1.0), height=canvas.height - 34), "Rhino: Termite Building heatmap")
+        canvas = labelled(s.canvas(i, box, [s.note(i)]), "Grasshopper: Gribble Frame")
+        view = labelled(fit(s.viewport(i, aspect=1.0), height=canvas.height - 34), "Rhino: Gribble Building heatmap")
         frames.append(side(canvas, view))
         durations.append(1400 if i in (0, s.n - 1) else 700)
     save_gif(frames, durations, os.path.join(out, "rhino_design.gif"), 1100)
@@ -193,8 +193,8 @@ def stills(raw, out):
         im.save(os.path.join(out, target), optimize=True)
         print("%-28s %dx%d" % (target, im.width, im.height))
     copy("building_canvas.png", "gh_building_definition.png", 2400)
-    copy("termite_frame.png", "gh_frame_component.png")
-    copy("termite_building.png", "gh_building_component.png")
+    copy("gribble_frame.png", "gh_frame_component.png")
+    copy("gribble_building.png", "gh_building_component.png")
     copy("building_heatmap.png", "rhino_heatmap.png", 1600, 16 / 9.0)
     copy("blender_live.png", "blender_live_window.png", 1600)
 

@@ -4,23 +4,23 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
 [void][Reflection.Assembly]::LoadFrom("C:\Program Files\Rhino 8\System\Newtonsoft.Json.dll")
-[void][Reflection.Assembly]::LoadFrom("$root\dist\Termite\Termite.gha")
-$S = [Termite.Structure.GrillageSolver]
+[void][Reflection.Assembly]::LoadFrom("$root\dist\Gribble\Gribble.gha")
+$S = [Gribble.Structure.GrillageSolver]
 
 function Check($cond, $label) {
     if ($cond) { Write-Host "PASS  $label" } else { Write-Host "FAIL  $label"; exit 1 }
 }
 function New-Model($lx, $ly, $t, $count, $size, $height, $load) {
-    $m = New-Object Termite.Structure.SlabModel
+    $m = New-Object Gribble.Structure.SlabModel
     $m.Lx = $lx; $m.Ly = $ly; $m.Thickness = $t; $m.ColumnSize = $size
     $m.ColumnHeight = $height; $m.ImposedLoad = $load
     $m.PlaceColumns($count)
     return $m
 }
-function Add-Column($m, $x, $y) { $m.Columns.Add((New-Object Termite.Structure.Point2 -ArgumentList $x, $y)) }
+function Add-Column($m, $x, $y) { $m.Columns.Add((New-Object Gribble.Structure.Point2 -ArgumentList $x, $y)) }
 
 # 1. One-way strip on pinned supports = simply supported beam: w = 5 q L^4 / (384 E I).
-$m = New-Object Termite.Structure.SlabModel
+$m = New-Object Gribble.Structure.SlabModel
 $m.Lx = 6.0; $m.Ly = 0.5; $m.Thickness = 0.25; $m.ImposedLoad = 0; $m.FinishesLoad = 0
 $m.FixedColumns = $false; $m.GridSpacing = 0.125
 Add-Column $m 0 0; Add-Column $m 6 0; Add-Column $m 0 0.5; Add-Column $m 6 0.5
@@ -53,7 +53,7 @@ Check ($spread -lt 1e-6) ("symmetry: 4 equal reactions of {0:0.0} kN" -f $f[0])
 #    Woinowsky-Krieger table 8): centre deflection 0.00406 q a^4 / D. Edges are modelled
 #    as pinned supports at every edge node. The grillage has no Poisson coupling in
 #    bending (D = E t^3 / 12) and slightly lower torsion stiffness, so allow 5 %.
-$m = New-Object Termite.Structure.SlabModel
+$m = New-Object Gribble.Structure.SlabModel
 $m.Lx = 6; $m.Ly = 6; $m.Thickness = 0.30; $m.ImposedLoad = 0; $m.FinishesLoad = 0
 $m.FixedColumns = $false; $m.GridSpacing = 0.25; $m.ColumnHeight = 0.5
 for ($k = 0; $k -le 24; $k++) {
@@ -103,7 +103,7 @@ Check ($d2 -lt $d1) ("thicker slab deflects less: 20 cm {0:0.0} cm -> 30 cm {1:0
 
 # 7. Bad input gives a clear message, not a crash.
 #    Two pinned columns in a line cannot hold a slab (it would rotate about them).
-$m = New-Object Termite.Structure.SlabModel
+$m = New-Object Gribble.Structure.SlabModel
 $m.FixedColumns = $false
 Add-Column $m 1 1; Add-Column $m 4 1
 $message = ""

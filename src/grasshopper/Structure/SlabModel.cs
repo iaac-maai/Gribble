@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Termite.Structure
+namespace Gribble.Structure
 {
     public struct Point2
     {

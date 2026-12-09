@@ -1,26 +1,26 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using Termite.Building;
-using Termite.Structure;
-using Termite.Util;
+using Gribble.Building;
+using Gribble.Structure;
+using Gribble.Util;
 using Grasshopper.Kernel;
 using Rhino;
 using Rhino.Geometry;
 
-namespace Termite.Components
+namespace Gribble.Components
 {
     /// <summary>
-    /// A parametric flat-slab frame, one solid per element, ready for Termite Building.
+    /// A parametric flat-slab frame, one solid per element, ready for Gribble Building.
     /// So a whole building can be designed and tested without modelling anything in Rhino.
     /// </summary>
     public class FrameComponent : GH_Component
     {
         public FrameComponent()
-            : base("Termite Frame", "Frame",
+            : base("Gribble Frame", "Frame",
                    "A parametric concrete building (columns, core walls, flat slabs), one solid per element. " +
-                   "Connect it to Termite Building.",
-                   "Termite", "Structure")
+                   "Connect it to Gribble Building.",
+                   "Gribble", "Structure")
         {
         }
 

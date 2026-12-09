@@ -1,6 +1,6 @@
 using System;
 
-namespace Termite.Structure
+namespace Gribble.Structure
 {
     /// <summary>
     /// Symmetric positive-definite band matrix with in-place Cholesky (L L^T) solve.

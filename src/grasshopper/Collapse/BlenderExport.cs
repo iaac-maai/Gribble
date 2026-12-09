@@ -2,10 +2,10 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
-using Termite.Engine;
+using Gribble.Engine;
 using Newtonsoft.Json.Linq;
 
-namespace Termite.Collapse
+namespace Gribble.Collapse
 {
     /// <summary>
     /// Saves a collapse as a .blend file (motion as keyframes, heatmap colours, camera)
@@ -17,7 +17,7 @@ namespace Termite.Collapse
         {
             get
             {
-                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Termite");
+                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Gribble");
             }
         }
 

@@ -1,4 +1,4 @@
-"""Headless Termite engine, started by the Grasshopper component.
+"""Headless Gribble engine, started by the Grasshopper component.
 
     blender -b --factory-startup --python engine.py -- --port 28770 --parent-pid 1234 --log engine.log
 
@@ -15,8 +15,8 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bpy  # noqa: E402
-import termite_engine as engine  # noqa: E402
-import termite_engine.collapse  # noqa: E402,F401  (registers the "collapse" request)
+import gribble_engine as engine  # noqa: E402
+import gribble_engine.collapse  # noqa: E402,F401  (registers the "collapse" request)
 
 
 def parse_args():
@@ -64,9 +64,9 @@ def main():
 
     error = engine.start(args.port)
     if error:
-        print("Termite engine:", error, flush=True)
+        print("Gribble engine:", error, flush=True)
         sys.exit(1)
-    print("Termite engine ready on port %d (Blender %s)" % (args.port, bpy.app.version_string), flush=True)
+    print("Gribble engine ready on port %d (Blender %s)" % (args.port, bpy.app.version_string), flush=True)
 
     # Watch Rhino on a separate thread: a long simulation keeps the main loop busy, and an
     # engine that outlives its Rhino would hold the port and block the next Rhino's engine.
@@ -74,7 +74,7 @@ def main():
         while True:
             time.sleep(2.0)
             if not parent_alive(args.parent_pid):
-                print("Termite engine: Rhino closed, exiting", flush=True)
+                print("Gribble engine: Rhino closed, exiting", flush=True)
                 os._exit(0)
     threading.Thread(target=watch_parent, daemon=True, name="ParentWatch").start()
 
@@ -82,7 +82,7 @@ def main():
         if not engine.process_pending():
             time.sleep(0.02)
     engine.stop()
-    print("Termite engine stopped", flush=True)
+    print("Gribble engine stopped", flush=True)
 
 
 main()

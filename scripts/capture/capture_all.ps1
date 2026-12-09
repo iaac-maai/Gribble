@@ -6,7 +6,7 @@
 param([string]$Raw = "", [int]$TimeoutMin = 25, [string]$Parts = "")
 $ErrorActionPreference = "Stop"
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-if (-not $Raw) { $Raw = Join-Path $env:TEMP "termite_capture" }
+if (-not $Raw) { $Raw = Join-Path $env:TEMP "gribble_capture" }
 if (Test-Path $Raw) { Remove-Item -Recurse -Force $Raw }
 New-Item -ItemType Directory -Force $Raw | Out-Null
 

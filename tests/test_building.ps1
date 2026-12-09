@@ -4,20 +4,20 @@
 param([switch]$SkipBlender)
 $ErrorActionPreference = "Stop"
 # Own engine port, so the tests never use (or stop) the engine of a running Rhino.
-if (-not $env:TERMITE_PORT) { $env:TERMITE_PORT = "28771" }
+if (-not $env:GRIBBLE_PORT) { $env:GRIBBLE_PORT = "28771" }
 $root = Split-Path $PSScriptRoot -Parent
 [void][Reflection.Assembly]::LoadFrom("C:\Program Files\Rhino 8\System\Newtonsoft.Json.dll")
-[void][Reflection.Assembly]::LoadFrom("$root\dist\Termite\Termite.gha")
-$A = [Termite.Building.BuildingAnalysis]
-$C = [Termite.Building.BuildingCollapse]
-$Engine = [Termite.Engine.BlenderEngine]
+[void][Reflection.Assembly]::LoadFrom("$root\dist\Gribble\Gribble.gha")
+$A = [Gribble.Building.BuildingAnalysis]
+$C = [Gribble.Building.BuildingCollapse]
+$Engine = [Gribble.Engine.BlenderEngine]
 
 function Check($cond, $label) {
     if ($cond) { Write-Host "PASS  $label" } else { Write-Host "FAIL  $label"; exit 1 }
 }
 
 function New-Box($m, $x0, $x1, $y0, $y1, $z0, $z1, $angle) {
-    $e = New-Object Termite.Building.Element
+    $e = New-Object Gribble.Building.Element
     $e.Id = $m.Elements.Count
     $e.X0 = $x0; $e.X1 = $x1; $e.Y0 = $y0; $e.Y1 = $y1; $e.Z0 = $z0; $e.Z1 = $z1; $e.Angle = $angle
     $m.Elements.Add($e)
@@ -27,7 +27,7 @@ function New-Box($m, $x0, $x1, $y0, $y1, $z0, $z1, $angle) {
 # Optional core walls around the first bay. Ground floor columns can be thinner (soft storey).
 # Defaults are a properly designed flat-slab frame: 30 cm slabs with 0.8 % rebar, 45 cm columns.
 function New-Building($bx, $by, $span, $storeys, $h = 3.0, $t = 0.30, $col = 0.45, $angle = 0.0, $groundCol = 0, [switch]$Walls) {
-    $m = New-Object Termite.Building.BuildingModel
+    $m = New-Object Gribble.Building.BuildingModel
     $m.SlabRebarPercent = 0.8
     if ($groundCol -le 0) { $groundCol = $col }
     for ($s = 0; $s -lt $storeys; $s++) {
@@ -54,7 +54,7 @@ $m = New-Building 2 2 6.0 3 -Walls
 $r = $A::Analyse($m)
 Check ((Count-Kind $m "Column") -eq 18 -and (Count-Kind $m "Wall") -eq 6 -and (Count-Kind $m "Slab") -eq 3) `
       ("recognised {0} columns, {1} walls, {2} slabs" -f (Count-Kind $m "Column"), (Count-Kind $m "Wall"), (Count-Kind $m "Slab"))
-$k = New-Object Termite.Building.BuildingModel
+$k = New-Object Gribble.Building.BuildingModel
 New-Box $k 0 6 0 0.3 0 0.6 0      # beam
 New-Box $k 0 4 0 4 0 3 0          # block
 New-Box $k 0 0.3 0 0.3 0 3 0      # column
@@ -112,7 +112,7 @@ Check (@($rem.Elements | Where-Object { $_.Round -eq 0 -and $_.Element.Kind.ToSt
       ("first floor slab is the first to go: " + $rem.Verdict.Split("`n")[2])
 
 # 7. A slab floating in the air has nothing to stand on.
-$f = New-Object Termite.Building.BuildingModel
+$f = New-Object Gribble.Building.BuildingModel
 New-Box $f 0 0.3 0 0.3 0 3 0
 New-Box $f -2 2 -2 2 5 5.25 0
 $fr = $A::Analyse($f)
@@ -130,12 +130,12 @@ $plan = $C::Build($big, $br, $C::DefaultMaxPieces)
 Check ($sw.Elapsed.TotalSeconds -lt 3) ("6 storeys, {0} elements: analysed and cut into {1} pieces in {2:0.00} s" -f $big.Elements.Count, $plan.Pieces.Count, $sw.Elapsed.TotalSeconds)
 
 # 10. The Frame component's building: the demo stands as generated, and removing a column fails.
-$spec = New-Object Termite.Building.FrameSpec
-$fm = [Termite.Building.FrameGenerator]::Model($spec)
+$spec = New-Object Gribble.Building.FrameSpec
+$fm = [Gribble.Building.FrameGenerator]::Model($spec)
 $fm.SlabRebarPercent = 0.8
 $fr = $A::Analyse($fm)
 Check ($fm.Elements.Count -eq 52 -and -not $fr.Collapses) ("Frame (3 x 2 bays, 4 storeys, core): {0} elements, {1}" -f $fm.Elements.Count, $fr.Verdict.Split("`n")[0])
-$fm = [Termite.Building.FrameGenerator]::Model($spec)
+$fm = [Gribble.Building.FrameGenerator]::Model($spec)
 $fm.SlabRebarPercent = 0.8
 $fm.Removed.Add(1) | Out-Null
 Check (($A::Analyse($fm)).Collapses) "Frame with ground floor column #1 removed collapses"
