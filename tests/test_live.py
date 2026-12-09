@@ -67,6 +67,21 @@ def main():
         s = request({"type": "live_status"}, PORT)
         check(s["frames"] == 0 and abs(s["z"][1] - 3.15) < 1e-3, "back to rest when the collapse is switched off")
 
+        # Two components: each keeps its own building and its own frame.
+        request({"type": "live_scene", "id": "a", "pieces": pieces, "floor": 0.0,
+                 "frames": frames, "times": [0, 0.5, 1, 1.5, 2]}, PORT)
+        r = request({"type": "live_scene", "id": "b", "pieces": pieces, "floor": 0.0,
+                     "frames": frames, "times": [0, 0.5, 1, 1.5, 2]}, PORT)
+        check(r["buildings"] == 3, "a second and third component add their own buildings (%d shown)" % r["buildings"])
+        request({"type": "live_frame", "id": "a", "index": 3}, PORT)
+        request({"type": "live_frame", "id": "b", "index": 0}, PORT)
+        sa = request({"type": "live_status", "id": "a"}, PORT)
+        sb = request({"type": "live_status", "id": "b"}, PORT)
+        check(abs(sa["z"][1] - 0.15) < 1e-3 and abs(sb["z"][1] - 3.15) < 1e-3,
+              "each building follows its own Scrub (a: z %.2f, b: z %.2f)" % (sa["z"][1], sb["z"][1]))
+        r = request({"type": "live_remove", "id": "b"}, PORT)
+        check(r["buildings"] == 2, "a deleted component's building goes away")
+
         request({"type": "quit"}, PORT)
         proc.wait(timeout=30)
         check(True, "window closes on quit")

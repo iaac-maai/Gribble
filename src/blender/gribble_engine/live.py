@@ -1,9 +1,10 @@
 """Live viewer: a normal Blender window that mirrors what Grasshopper shows.
 
-Grasshopper sends:
+Grasshopper sends, per Gribble Building component (by its id):
   live_scene  the building as coloured pieces, and, once the collapse is
               simulated, every piece's motion per sampled frame;
-  live_frame  which frame to show (Scrub / Play in Rhino).
+  live_frame  which frame to show (Scrub / Play in Rhino);
+  live_remove the component is gone or Live Blender is off.
 
 The motion is applied in a frame-change handler, so Blender's own timeline,
 playback and rendering work too.
@@ -16,13 +17,17 @@ from . import handler
 from .collapse import _box, _material
 
 COLLECTION = "BP_Live"
-_live = {"objects": [], "rest": [], "frames": [], "camera": False}
+# One building per Grasshopper component, by the component's id: several Gribble Building
+# components each keep their own pieces and frame instead of replacing each other.
+_scenes = {}
+_live = {"camera": False}
 
 
-def _collection(scene):
-    col = bpy.data.collections.get(COLLECTION)
+def _collection(scene, sid):
+    name = COLLECTION if sid == "default" else "%s_%s" % (COLLECTION, sid[:8])
+    col = bpy.data.collections.get(name)
     if col is None:
-        col = bpy.data.collections.new(COLLECTION)
+        col = bpy.data.collections.new(name)
     if col.name not in scene.collection.children:
         scene.collection.children.link(col)
     return col
@@ -39,13 +44,13 @@ def _clear(col):
             bpy.data.materials.remove(mat)
 
 
-def _apply(scene, *_):
-    """Frame-change handler: move every piece to where the simulation had it."""
-    frames, objs, rest = _live["frames"], _live["objects"], _live["rest"]
+def _show(entry, index):
+    """Move one building's pieces to where the simulation had them at a sampled frame."""
+    frames, objs, rest = entry["frames"], entry["objects"], entry["rest"]
     if not frames or not objs:
         return
-    f = min(max(scene.frame_current, 1), len(frames)) - 1
-    row = frames[f]
+    index = min(max(index, 0), len(frames) - 1)
+    row = frames[index]
     if len(row) != 12 * len(objs):
         return
     for i, (obj, r) in enumerate(zip(objs, rest)):
@@ -58,6 +63,18 @@ def _apply(scene, *_):
             obj.matrix_world = m @ r
         except ReferenceError:
             return      # the user deleted a piece; wait for the next scene
+    entry["index"] = index
+
+
+def _apply(scene, *_):
+    """Frame-change handler (Blender's own timeline and playback): every building follows."""
+    for entry in _scenes.values():
+        _show(entry, scene.frame_current - 1)
+
+
+def _timeline(scene):
+    n = max([len(e["frames"]) for e in _scenes.values()] + [1])
+    scene.frame_start, scene.frame_end = 1, n
 
 
 def _ensure_handler():
@@ -101,7 +118,8 @@ def _frame_camera(scene, objs):
 @handler("live_scene")
 def live_scene(msg):
     scene = bpy.context.scene
-    col = _collection(scene)
+    sid = str(msg.get("id") or "default")
+    col = _collection(scene, sid)
     _clear(col)
     cache, objs, rest = {}, [], []
     for i, p in enumerate(msg["pieces"]):
@@ -123,34 +141,51 @@ def live_scene(msg):
 
     frames = msg.get("frames") or []
     times = msg.get("times") or []
-    _live.update(objects=objs, rest=rest, frames=frames)
+    old = _scenes.get(sid)
+    entry = {"objects": objs, "rest": rest, "frames": frames, "index": old["index"] if old else 0}
+    _scenes[sid] = entry
     _ensure_handler()
-    scene.frame_start, scene.frame_end = 1, max(1, len(frames))
+    _timeline(scene)
     if len(times) > 1 and times[-1] > 0:
         scene.render.fps = max(1, int(round((len(times) - 1) / times[-1])))
     if objs and not _live["camera"]:
         _frame_camera(scene, objs)
         _live["camera"] = True
-    scene.frame_set(min(max(scene.frame_current, 1), scene.frame_end))
-    _apply(scene)
-    return {"ok": True, "pieces": len(objs), "frames": len(frames)}
+    _show(entry, entry["index"])
+    return {"ok": True, "pieces": len(objs), "frames": len(frames), "buildings": len(_scenes)}
 
 
 @handler("live_frame")
 def live_frame(msg):
-    scene = bpy.context.scene
-    if _live["frames"]:
-        scene.frame_set(1 + max(0, min(int(msg.get("index", 0)), len(_live["frames"]) - 1)))
+    """Show one building at a frame (Scrub / Play in Rhino). Only its own pieces move:
+    no timeline change, so the other buildings keep their own frames."""
+    entry = _scenes.get(str(msg.get("id") or "default"))
+    if entry:
+        _show(entry, int(msg.get("index", 0)))
     return {"ok": True}
+
+
+@handler("live_remove")
+def live_remove(msg):
+    """A component was deleted or its Live Blender switched off: take its building away."""
+    sid = str(msg.get("id") or "default")
+    entry = _scenes.pop(sid, None)
+    if entry is not None:
+        col = _collection(bpy.context.scene, sid)
+        _clear(col)
+        bpy.data.collections.remove(col)
+        _timeline(bpy.context.scene)
+    return {"ok": True, "buildings": len(_scenes)}
 
 
 @handler("live_status")
 def live_status(msg):
     """What the viewer shows now (for tests): piece count, frames, current frame, piece heights."""
-    scene = bpy.context.scene
-    objs = _live["objects"]
-    return {"ok": True, "pieces": len(objs), "frames": len(_live["frames"]),
-            "frame": scene.frame_current,
+    entries = [_scenes[msg["id"]]] if msg.get("id") in _scenes else list(_scenes.values())
+    objs = [o for e in entries for o in e["objects"]]
+    return {"ok": True, "buildings": len(_scenes), "pieces": len(objs),
+            "frames": max([len(e["frames"]) for e in entries] + [0]),
+            "frame": 1 + max([e["index"] for e in entries] + [0]),
             "z": [round(o.matrix_world.translation.z, 4) for o in objs]}
 
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -19,8 +20,11 @@ namespace Gribble.Engine
         public static readonly int Port = ReadPort();
 
         private static readonly object Lock = new object();
-        private static JObject _scene;          // newest scene not yet sent
-        private static int _frame = -1;         // newest frame not yet sent
+        // Per component (by id): the newest scene and frame not yet sent, and buildings to remove.
+        // Several Gribble Building components each keep their own building in the window.
+        private static readonly Dictionary<string, JObject> _scenes = new Dictionary<string, JObject>();
+        private static readonly Dictionary<string, int> _frames = new Dictionary<string, int>();
+        private static readonly HashSet<string> _removed = new HashSet<string>();
         private static bool _busy, _starting;
         private static string _status = "";
 
@@ -39,20 +43,33 @@ namespace Gribble.Engine
             return !string.IsNullOrEmpty(text) && int.TryParse(text, out port) && port > 1024 && port < 65536 ? port : DefaultPort;
         }
 
-        public static void SendScene(JObject scene)
+        public static void SendScene(string id, JObject scene)
         {
             lock (Lock)
             {
-                _scene = scene;
+                _removed.Remove(id);
+                _scenes[id] = scene;
                 Kick();
             }
         }
 
-        public static void SendFrame(int index)
+        public static void SendFrame(string id, int index)
         {
             lock (Lock)
             {
-                _frame = index;
+                _frames[id] = index;
+                Kick();
+            }
+        }
+
+        /// <summary>The component was deleted, or its Live Blender switched off: take its building away.</summary>
+        public static void Remove(string id)
+        {
+            lock (Lock)
+            {
+                _scenes.Remove(id);
+                _frames.Remove(id);
+                _removed.Add(id);
                 Kick();
             }
         }
@@ -70,20 +87,26 @@ namespace Gribble.Engine
         {
             while (true)
             {
-                JObject scene;
-                int frame;
+                Dictionary<string, JObject> scenes;
+                Dictionary<string, int> frames;
+                List<string> removed;
                 lock (Lock)
                 {
-                    scene = _scene;
-                    frame = _frame;
-                    _scene = null;
-                    _frame = -1;
-                    if (scene == null && frame < 0)
+                    scenes = new Dictionary<string, JObject>(_scenes);
+                    frames = new Dictionary<string, int>(_frames);
+                    removed = new List<string>(_removed);
+                    _scenes.Clear();
+                    _frames.Clear();
+                    _removed.Clear();
+                    if (scenes.Count == 0 && frames.Count == 0 && removed.Count == 0)
                     {
                         _busy = false;
                         return;
                     }
                 }
+                // Only removals and no window open: nothing to take away, and no reason to open one.
+                if (scenes.Count == 0 && frames.Count == 0 && !BlenderEngine.Ping(Port))
+                    continue;
 
                 string status;
                 string error = EnsureViewer();
@@ -92,22 +115,26 @@ namespace Gribble.Engine
                     status = error;
                     lock (Lock)
                     {
-                        // Keep the scene for the next try (the viewer may still be starting).
-                        if (_scene == null)
-                            _scene = scene;
+                        // Keep the scenes for the next try (the viewer may still be starting).
+                        foreach (KeyValuePair<string, JObject> s in scenes)
+                            if (!_scenes.ContainsKey(s.Key) && !_removed.Contains(s.Key))
+                                _scenes[s.Key] = s.Value;
                     }
                 }
                 else
                 {
                     try
                     {
-                        if (scene != null)
+                        foreach (string id in removed)
+                            BlenderEngine.Request(new JObject { { "type", "live_remove" }, { "id", id } }, 5000, Port);
+                        foreach (KeyValuePair<string, JObject> s in scenes)
                         {
-                            scene["type"] = "live_scene";
-                            BlenderEngine.Request(scene, 60000, Port);
+                            s.Value["type"] = "live_scene";
+                            s.Value["id"] = s.Key;
+                            BlenderEngine.Request(s.Value, 60000, Port);
                         }
-                        if (frame >= 0)
-                            BlenderEngine.Request(new JObject { { "type", "live_frame" }, { "index", frame } }, 5000, Port);
+                        foreach (KeyValuePair<string, int> f in frames)
+                            BlenderEngine.Request(new JObject { { "type", "live_frame" }, { "id", f.Key }, { "index", f.Value } }, 5000, Port);
                         status = "Live in Blender";
                     }
                     catch (Exception ex)

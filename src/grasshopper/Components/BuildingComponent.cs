@@ -143,8 +143,11 @@ namespace Gribble.Components
             da.GetData(9, ref play);
             da.GetData(10, ref openInBlender);
             da.GetData(11, ref live);
-            if (!live)
+            if (!live && _liveKey != null)
+            {
+                LiveLink.Remove(LiveId);
                 _liveKey = null;
+            }
             if (!play)
                 _clock.Reset();
             detail = Math.Max(30, Math.Min(2000, detail));
@@ -317,6 +320,20 @@ namespace Gribble.Components
             da.SetData(5, status + "\n\n" + result.Verdict);
         }
 
+        /// <summary>This component's building in the live Blender window (each component has its own).</summary>
+        private string LiveId
+        {
+            get { return InstanceGuid.ToString("N"); }
+        }
+
+        public override void RemovedFromDocument(GH_Document document)
+        {
+            if (_liveKey != null)
+                LiveLink.Remove(LiveId);
+            _liveKey = null;
+            base.RemovedFromDocument(document);
+        }
+
         /// <summary>
         /// Mirrors the pieces (and the collapse motion, once simulated) in the live Blender
         /// window. The scene is sent only when it changes; the frame on every solution.
@@ -346,11 +363,11 @@ namespace Gribble.Components
                     scene["frames"] = rows;
                     scene["times"] = new JArray(times);
                 }
-                LiveLink.SendScene(scene);
+                LiveLink.SendScene(LiveId, scene);
                 _liveKey = key;
             }
             if (moving)
-                LiveLink.SendFrame(index);
+                LiveLink.SendFrame(LiveId, index);
             string status = LiveLink.Status;
             AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, status.Length > 0 ? status : "Sending to the live Blender window...");
         }
