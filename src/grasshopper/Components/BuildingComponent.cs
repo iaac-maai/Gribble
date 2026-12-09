@@ -40,6 +40,7 @@ namespace Gribble.Components
 
         // Live Blender: the last scene sent (pieces, with or without the collapse motion).
         private string _liveKey;
+        private bool _livePlaying;    // Blender is playing this building by itself
 
         // Play: the collapse animates by itself in the Rhino viewport.
         private readonly System.Diagnostics.Stopwatch _clock = new System.Diagnostics.Stopwatch();
@@ -147,6 +148,7 @@ namespace Gribble.Components
             {
                 LiveLink.Remove(LiveId);
                 _liveKey = null;
+                _livePlaying = false;
             }
             if (!play)
                 _clock.Reset();
@@ -232,7 +234,10 @@ namespace Gribble.Components
 
             // Live Blender, building at rest (no collapse to show).
             if (live && (!collapse || !result.Collapses))
-                LiveUpdate(BuildingCollapse.Build(model, result, detail), null, null, 0);
+                {
+                BuildingCollapse rest = BuildingCollapse.Build(model, result, detail);
+                LiveUpdate(rest, rest.ToMessage(Samples), null, null, 0.0, false);
+            }
 
             if (!collapse)
             {
@@ -277,24 +282,25 @@ namespace Gribble.Components
             string status;
             if (state == SimulationCache.State.Ready)
             {
+                double length = times[times.Count - 1];
+                double time;
                 if (play)
                 {
                     // Real time, looping straight back to the start; redraw about 25 times a second.
                     if (!_clock.IsRunning)
                         _clock.Start();
-                    double length = times[times.Count - 1];
-                    double t = length > 0 ? _clock.Elapsed.TotalSeconds % length : 0.0;
-                    scrub = length > 0 ? Math.Min(1.0, t / length) : 1.0;
+                    time = length > 0 ? _clock.Elapsed.TotalSeconds % length : 0.0;
                     GH_Document doc = OnPingDocument();
                     if (doc != null)
                         doc.ScheduleSolution(40, d => ExpireSolution(false));
                 }
-                int index = (int)Math.Round(Math.Max(0.0, Math.Min(1.0, scrub)) * (frames.Count - 1));
-                motion = frames[index];
+                else
+                    time = Math.Max(0.0, Math.Min(1.0, scrub)) * length;
+                motion = MotionAt(frames, times, time);
                 if (live)
-                    LiveUpdate(plan, frames, times, index);
+                    LiveUpdate(plan, message, frames, times, time, play);
                 status = string.Format("Collapse at t = {0:0.00} s of {1:0.0} s  ({2} pieces, {3} joints break on schedule)",
-                                       times[index], plan.Seconds, plan.Pieces.Count, plan.FailingJoints);
+                                       time, plan.Seconds, plan.Pieces.Count, plan.FailingJoints);
             }
             else
             {
@@ -302,7 +308,7 @@ namespace Gribble.Components
                                        "the pieces move when it is ready.", plan.Pieces.Count);
                 AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, "Simulating the collapse in the background...");
                 if (live)
-                    LiveUpdate(plan, null, null, 0);
+                    LiveUpdate(plan, message, null, null, 0.0, false);
             }
 
             List<Mesh> pieces = new List<Mesh>();
@@ -331,16 +337,45 @@ namespace Gribble.Components
             if (_liveKey != null)
                 LiveLink.Remove(LiveId);
             _liveKey = null;
+            _livePlaying = false;
             base.RemovedFromDocument(document);
         }
 
         /// <summary>
-        /// Mirrors the pieces (and the collapse motion, once simulated) in the live Blender
-        /// window. The scene is sent only when it changes; the frame on every solution.
+        /// Every piece's motion at a time (seconds), blended between the two nearest simulated
+        /// samples, so playback is smooth however few samples there are.
         /// </summary>
-        private void LiveUpdate(BuildingCollapse plan, List<Transform[]> frames, List<double> times, int index)
+        private static Transform[] MotionAt(List<Transform[]> frames, List<double> times, double time)
         {
-            JObject msg = plan.ToMessage(Samples);
+            int k = 0;
+            while (k + 1 < times.Count && times[k + 1] <= time)
+                k++;
+            if (k + 1 >= frames.Count || times[k + 1] <= times[k])
+                return frames[Math.Min(k, frames.Count - 1)];
+            double f = (time - times[k]) / (times[k + 1] - times[k]);
+            if (f < 1e-4)
+                return frames[k];
+            Transform[] a = frames[k], b = frames[k + 1];
+            Transform[] motion = new Transform[a.Length];
+            for (int i = 0; i < a.Length; i++)
+            {
+                Transform m = Transform.Identity;
+                for (int r = 0; r < 3; r++)
+                    for (int c = 0; c < 4; c++)
+                        m[r, c] = a[i][r, c] + f * (b[i][r, c] - a[i][r, c]);
+                motion[i] = m;
+            }
+            return motion;
+        }
+
+        /// <summary>
+        /// Mirrors the pieces (and the collapse motion, once simulated) in the live Blender
+        /// window. The scene is sent only when it changes. While Play is on, Blender plays the
+        /// collapse by itself (smooth, real time); otherwise the Scrub time is sent on every solution.
+        /// </summary>
+        private void LiveUpdate(BuildingCollapse plan, JObject msg, List<Transform[]> frames, List<double> times,
+                                double time, bool play)
+        {
             bool moving = frames != null;
             string key = SimulationCache.Hash(msg["pieces"].ToString(Formatting.None)) + (moving ? "|collapse" : "|rest");
             if (key != _liveKey)
@@ -366,8 +401,14 @@ namespace Gribble.Components
                 LiveLink.SendScene(LiveId, scene);
                 _liveKey = key;
             }
-            if (moving)
-                LiveLink.SendFrame(LiveId, index);
+            bool playing = moving && play;
+            if (playing != _livePlaying)
+            {
+                LiveLink.SendPlay(LiveId, playing);
+                _livePlaying = playing;
+            }
+            if (moving && !playing)
+                LiveLink.SendFrame(LiveId, time);
             string status = LiveLink.Status;
             AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, status.Length > 0 ? status : "Sending to the live Blender window...");
         }

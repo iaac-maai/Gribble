@@ -82,6 +82,20 @@ def main():
         r = request({"type": "live_remove", "id": "b"}, PORT)
         check(r["buildings"] == 2, "a deleted component's building goes away")
 
+        # Between two samples the pieces are blended: half way from 1 m to 2 m down.
+        request({"type": "live_frame", "id": "a", "time": 0.75}, PORT)
+        sa = request({"type": "live_status", "id": "a"}, PORT)
+        check(abs(sa["z"][1] - 1.65) < 1e-3, "Scrub between samples is smooth (z %.3f)" % sa["z"][1])
+
+        # Play in Rhino: Blender plays the collapse by itself, and stops when Play goes off.
+        r = request({"type": "live_play", "id": "a", "play": True}, PORT)
+        check(r["playing"], "Play on: Blender plays the collapse itself")
+        time.sleep(1.0)
+        moved = request({"type": "live_status", "id": "a"}, PORT)["z"][1]
+        check(moved < 3.15 - 1e-3, "pieces move while Blender plays (z %.3f)" % moved)
+        r = request({"type": "live_play", "id": "a", "play": False}, PORT)
+        check(not r["playing"], "Play off: Blender stops")
+
         request({"type": "quit"}, PORT)
         proc.wait(timeout=30)
         check(True, "window closes on quit")

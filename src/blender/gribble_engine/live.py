@@ -3,12 +3,18 @@
 Grasshopper sends, per Gribble Building component (by its id):
   live_scene  the building as coloured pieces, and, once the collapse is
               simulated, every piece's motion per sampled frame;
-  live_frame  which frame to show (Scrub / Play in Rhino);
+  live_frame  which frame to show (Scrub in Rhino);
+  live_play   Play in Rhino is on or off: while on, Blender plays the collapse
+              itself, in real time, looping, instead of waiting for every frame;
   live_remove the component is gone or Live Blender is off.
 
 The motion is applied in a frame-change handler, so Blender's own timeline,
-playback and rendering work too.
+playback and rendering work too. Between two simulated samples the pieces are
+interpolated, so playback is smooth at any frame rate.
 """
+
+import bisect
+import math
 
 import bpy
 from mathutils import Euler, Matrix
@@ -20,7 +26,8 @@ COLLECTION = "BP_Live"
 # One building per Grasshopper component, by the component's id: several Gribble Building
 # components each keep their own pieces and frame instead of replacing each other.
 _scenes = {}
-_live = {"camera": False}
+_live = {"camera": False, "auto": False}
+FPS = 24
 
 
 def _collection(scene, sid):
@@ -44,37 +51,110 @@ def _clear(col):
             bpy.data.materials.remove(mat)
 
 
+def _poses(frames, rest):
+    """Every piece's world matrix at every sampled frame, worked out once per scene."""
+    poses = []
+    n = len(rest)
+    for row in frames:
+        if len(row) != 12 * n:
+            return []
+        pose = []
+        for i, r in enumerate(rest):
+            o = 12 * i
+            pose.append(Matrix(((row[o], row[o + 1], row[o + 2], row[o + 3]),
+                                (row[o + 4], row[o + 5], row[o + 6], row[o + 7]),
+                                (row[o + 8], row[o + 9], row[o + 10], row[o + 11]),
+                                (0.0, 0.0, 0.0, 1.0))) @ r)
+        poses.append(pose)
+    return poses
+
+
+def _length(entry):
+    times = entry["times"]
+    return times[-1] if times else 0.0
+
+
+def _show_time(entry, t):
+    """Move one building's pieces to where the simulation had them at time t (seconds),
+    blending the two nearest samples."""
+    poses, times, objs = entry["poses"], entry["times"], entry["objects"]
+    if not poses or not objs:
+        return
+    t = min(max(t, 0.0), times[-1])
+    k = min(max(bisect.bisect_right(times, t) - 1, 0), len(poses) - 1)
+    a = poses[k]
+    if k + 1 < len(poses) and times[k + 1] > times[k]:
+        f = (t - times[k]) / (times[k + 1] - times[k])
+        b = poses[k + 1]
+    else:
+        f, b = 0.0, a
+    try:
+        if f < 1e-4:
+            for obj, m in zip(objs, a):
+                obj.matrix_world = m
+        else:
+            for obj, m, n in zip(objs, a, b):
+                obj.matrix_world = m.lerp(n, f)
+    except ReferenceError:
+        return      # the user deleted a piece; wait for the next scene
+    entry["index"] = k + (1 if f > 0.5 else 0)
+    entry["t"] = t
+
+
 def _show(entry, index):
-    """Move one building's pieces to where the simulation had them at a sampled frame."""
-    frames, objs, rest = entry["frames"], entry["objects"], entry["rest"]
-    if not frames or not objs:
-        return
-    index = min(max(index, 0), len(frames) - 1)
-    row = frames[index]
-    if len(row) != 12 * len(objs):
-        return
-    for i, (obj, r) in enumerate(zip(objs, rest)):
-        o = 12 * i
-        m = Matrix(((row[o], row[o + 1], row[o + 2], row[o + 3]),
-                    (row[o + 4], row[o + 5], row[o + 6], row[o + 7]),
-                    (row[o + 8], row[o + 9], row[o + 10], row[o + 11]),
-                    (0.0, 0.0, 0.0, 1.0)))
-        try:
-            obj.matrix_world = m @ r
-        except ReferenceError:
-            return      # the user deleted a piece; wait for the next scene
-    entry["index"] = index
+    """Move one building's pieces to a sampled frame (Scrub in Rhino)."""
+    if entry["times"]:
+        index = min(max(index, 0), len(entry["times"]) - 1)
+        _show_time(entry, entry["times"][index])
 
 
 def _apply(scene, *_):
-    """Frame-change handler (Blender's own timeline and playback): every building follows."""
-    for entry in _scenes.values():
-        _show(entry, scene.frame_current - 1)
+    """Frame-change handler (Blender's own timeline and playback). While Rhino's Play is on,
+    the playing buildings follow it and the others keep their Scrub; otherwise all follow."""
+    entries = [e for e in _scenes.values() if e["play"]] or list(_scenes.values())
+    t = (scene.frame_current - scene.frame_start) / float(scene.render.fps or FPS)
+    for entry in entries:
+        _show_time(entry, t)
 
 
 def _timeline(scene):
-    n = max([len(e["frames"]) for e in _scenes.values()] + [1])
-    scene.frame_start, scene.frame_end = 1, n
+    """Real time at 24 frames a second, as long as the longest collapse; Blender loops it."""
+    longest = max([_length(e) for e in _scenes.values()] + [0.0])
+    scene.render.fps = FPS
+    scene.frame_start = 1
+    scene.frame_end = max(2, 1 + int(math.ceil(longest * FPS)))
+    scene.sync_mode = "FRAME_DROP"      # keep real time, never slow motion
+
+
+def _window_override():
+    wm = bpy.context.window_manager
+    if not wm.windows:
+        return None
+    win = wm.windows[0]
+    area = next((a for a in win.screen.areas if a.type == "VIEW_3D"), None) or win.screen.areas[0]
+    return {"window": win, "screen": win.screen, "area": area}
+
+
+def _playback():
+    """Blender plays while any Rhino Play is on, and stops when the last one goes off
+    (only if Gribble started it: a playback the user started is left alone)."""
+    screen = bpy.context.screen
+    if screen is None:
+        wm = bpy.context.window_manager
+        screen = wm.windows[0].screen if wm.windows else None
+    playing = bool(screen and screen.is_animation_playing)
+    want = any(e["play"] for e in _scenes.values())
+    ctx = _window_override()
+    if ctx is None:
+        return
+    with bpy.context.temp_override(**ctx):
+        if want and not playing:
+            bpy.context.scene.frame_set(bpy.context.scene.frame_start)
+            bpy.ops.screen.animation_play()
+            _live["auto"] = True
+        elif not want and playing and _live["auto"]:
+            bpy.ops.screen.animation_cancel(restore_frame=False)
+            _live["auto"] = False
 
 
 def _ensure_handler():
@@ -140,19 +220,22 @@ def live_scene(msg):
         ground.data.materials.append(_material((120, 120, 120), cache))
 
     frames = msg.get("frames") or []
-    times = msg.get("times") or []
+    times = [float(t) for t in (msg.get("times") or [])]
+    poses = _poses(frames, rest)
+    if len(times) != len(poses):
+        times = [k / float(FPS) for k in range(len(poses))]
     old = _scenes.get(sid)
-    entry = {"objects": objs, "rest": rest, "frames": frames, "index": old["index"] if old else 0}
+    entry = {"objects": objs, "rest": rest, "poses": poses, "times": times,
+             "index": old["index"] if old else 0, "t": old["t"] if old else 0.0,
+             "play": old["play"] if old else False}
     _scenes[sid] = entry
     _ensure_handler()
     _timeline(scene)
-    if len(times) > 1 and times[-1] > 0:
-        scene.render.fps = max(1, int(round((len(times) - 1) / times[-1])))
     if objs and not _live["camera"]:
         _frame_camera(scene, objs)
         _live["camera"] = True
-    _show(entry, entry["index"])
-    return {"ok": True, "pieces": len(objs), "frames": len(frames), "buildings": len(_scenes)}
+    _show_time(entry, entry["t"])
+    return {"ok": True, "pieces": len(objs), "frames": len(poses), "buildings": len(_scenes)}
 
 
 @handler("live_frame")
@@ -161,8 +244,21 @@ def live_frame(msg):
     no timeline change, so the other buildings keep their own frames."""
     entry = _scenes.get(str(msg.get("id") or "default"))
     if entry:
-        _show(entry, int(msg.get("index", 0)))
+        if "time" in msg:
+            _show_time(entry, float(msg["time"]))
+        else:
+            _show(entry, int(msg.get("index", 0)))
     return {"ok": True}
+
+
+@handler("live_play")
+def live_play(msg):
+    """Play in Rhino switched on or off for one building."""
+    entry = _scenes.get(str(msg.get("id") or "default"))
+    if entry:
+        entry["play"] = bool(msg.get("play"))
+    _playback()
+    return {"ok": True, "playing": any(e["play"] for e in _scenes.values())}
 
 
 @handler("live_remove")
@@ -175,6 +271,7 @@ def live_remove(msg):
         _clear(col)
         bpy.data.collections.remove(col)
         _timeline(bpy.context.scene)
+        _playback()
     return {"ok": True, "buildings": len(_scenes)}
 
 
@@ -184,7 +281,7 @@ def live_status(msg):
     entries = [_scenes[msg["id"]]] if msg.get("id") in _scenes else list(_scenes.values())
     objs = [o for e in entries for o in e["objects"]]
     return {"ok": True, "buildings": len(_scenes), "pieces": len(objs),
-            "frames": max([len(e["frames"]) for e in entries] + [0]),
+            "frames": max([len(e["poses"]) for e in entries] + [0]),
             "frame": 1 + max([e["index"] for e in entries] + [0]),
             "z": [round(o.matrix_world.translation.z, 4) for o in objs]}
 

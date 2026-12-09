@@ -23,7 +23,8 @@ namespace Gribble.Engine
         // Per component (by id): the newest scene and frame not yet sent, and buildings to remove.
         // Several Gribble Building components each keep their own building in the window.
         private static readonly Dictionary<string, JObject> _scenes = new Dictionary<string, JObject>();
-        private static readonly Dictionary<string, int> _frames = new Dictionary<string, int>();
+        private static readonly Dictionary<string, double> _frames = new Dictionary<string, double>();
+        private static readonly Dictionary<string, bool> _plays = new Dictionary<string, bool>();
         private static readonly HashSet<string> _removed = new HashSet<string>();
         private static bool _busy, _starting;
         private static string _status = "";
@@ -53,11 +54,22 @@ namespace Gribble.Engine
             }
         }
 
-        public static void SendFrame(string id, int index)
+        /// <summary>Show this building at a time of its collapse, in seconds (Scrub).</summary>
+        public static void SendFrame(string id, double time)
         {
             lock (Lock)
             {
-                _frames[id] = index;
+                _frames[id] = time;
+                Kick();
+            }
+        }
+
+        /// <summary>Play on or off: while on, Blender plays the collapse itself, in real time.</summary>
+        public static void SendPlay(string id, bool play)
+        {
+            lock (Lock)
+            {
+                _plays[id] = play;
                 Kick();
             }
         }
@@ -69,6 +81,7 @@ namespace Gribble.Engine
             {
                 _scenes.Remove(id);
                 _frames.Remove(id);
+                _plays.Remove(id);
                 _removed.Add(id);
                 Kick();
             }
@@ -88,24 +101,27 @@ namespace Gribble.Engine
             while (true)
             {
                 Dictionary<string, JObject> scenes;
-                Dictionary<string, int> frames;
+                Dictionary<string, double> frames;
+                Dictionary<string, bool> plays;
                 List<string> removed;
                 lock (Lock)
                 {
                     scenes = new Dictionary<string, JObject>(_scenes);
-                    frames = new Dictionary<string, int>(_frames);
+                    frames = new Dictionary<string, double>(_frames);
+                    plays = new Dictionary<string, bool>(_plays);
                     removed = new List<string>(_removed);
                     _scenes.Clear();
                     _frames.Clear();
+                    _plays.Clear();
                     _removed.Clear();
-                    if (scenes.Count == 0 && frames.Count == 0 && removed.Count == 0)
+                    if (scenes.Count == 0 && frames.Count == 0 && plays.Count == 0 && removed.Count == 0)
                     {
                         _busy = false;
                         return;
                     }
                 }
                 // Only removals and no window open: nothing to take away, and no reason to open one.
-                if (scenes.Count == 0 && frames.Count == 0 && !BlenderEngine.Ping(Port))
+                if (scenes.Count == 0 && frames.Count == 0 && plays.Count == 0 && !BlenderEngine.Ping(Port))
                     continue;
 
                 string status;
@@ -119,6 +135,9 @@ namespace Gribble.Engine
                         foreach (KeyValuePair<string, JObject> s in scenes)
                             if (!_scenes.ContainsKey(s.Key) && !_removed.Contains(s.Key))
                                 _scenes[s.Key] = s.Value;
+                        foreach (KeyValuePair<string, bool> p in plays)
+                            if (!_plays.ContainsKey(p.Key) && !_removed.Contains(p.Key))
+                                _plays[p.Key] = p.Value;
                     }
                 }
                 else
@@ -133,8 +152,10 @@ namespace Gribble.Engine
                             s.Value["id"] = s.Key;
                             BlenderEngine.Request(s.Value, 60000, Port);
                         }
-                        foreach (KeyValuePair<string, int> f in frames)
-                            BlenderEngine.Request(new JObject { { "type", "live_frame" }, { "id", f.Key }, { "index", f.Value } }, 5000, Port);
+                        foreach (KeyValuePair<string, double> f in frames)
+                            BlenderEngine.Request(new JObject { { "type", "live_frame" }, { "id", f.Key }, { "time", f.Value } }, 5000, Port);
+                        foreach (KeyValuePair<string, bool> p in plays)
+                            BlenderEngine.Request(new JObject { { "type", "live_play" }, { "id", p.Key }, { "play", p.Value } }, 5000, Port);
                         status = "Live in Blender";
                     }
                     catch (Exception ex)
